@@ -88,8 +88,8 @@ export function Nav() {
           <a href="/app" className="nav__link nav__applink">
             For partners
           </a>
-          <Button href="/consumer/home" variant="primary" className="nav__cta">
-            Verify a product
+          <Button href="/demo/judge" variant="primary" className="nav__cta">
+            Jury demo
           </Button>
           <button
             ref={toggleRef}
@@ -126,8 +126,8 @@ export function Nav() {
                 </motion.li>
               ))}
               <li className="nav__mobile-cta">
-                <Button href="/consumer/home" icon>
-                  Verify a product
+                <Button href="/demo/judge" icon>
+                  Jury demo
                 </Button>
               </li>
               <li>

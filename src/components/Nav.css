@@ -16,6 +16,15 @@
   box-shadow: 0 1px 0 var(--line);
 }
 
+/* backdrop-filter makes .nav the containing block for the fixed mobile menu, which then
+   collapses to the bar's height and lets taps fall through to the page. The opaque menu
+   covers the page anyway, so drop the blur while it is open. */
+.nav--open {
+  background: var(--mc-beige);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .nav__inner {
   height: 100%;
   display: flex;
