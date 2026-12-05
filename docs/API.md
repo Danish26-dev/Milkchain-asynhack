@@ -28,6 +28,8 @@
 | `POST /scans` | public, rate limited | Record a verification event, returns the fresh `Verification` |
 | `GET /packages/:id` | public | Identity record (`id, lotId, cartonId, status, issuedAt, revokedAt`) |
 | `POST /packages/generate` | processor/admin | Returns printable QR links for a lot's identities. Idempotent: identities are minted when the processor registers the lot |
+| `GET /packages/:id/qr` | processor/admin | Printable QR code as `image/svg+xml` (`Cache-Control: no-store`). The code embeds the secret token, so it is never public |
+| `POST /packages/:id/revoke` | officer/admin | Body `{ "reason": "10-200 chars" }`. One-way: verification then returns `status: "revoked"` with that reason. `404` unknown id, `409` already revoked |
 
 `Verification.status`: `verified`, `suspicious` (separate devices verified one package in different places), `invalid` (token mismatch), `revoked`, `unknown` (no such id, or issued but not yet activated).
 
