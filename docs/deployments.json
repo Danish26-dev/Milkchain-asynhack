@@ -449,6 +449,63 @@
       },
       "at": "2026-12-05T19:39:39.846Z",
       "link": "https://sepolia.etherscan.io/tx/0x8424dd318883183b383db9e3df0416587f6024007768bc5b414cfd7783234443"
+    },
+    {
+      "step": "Deploy MilkChainRegistry",
+      "kind": "transaction",
+      "hash": "0xaae2413a6466a2f8d9cf47b8755c695be77f9a034abe77db37b9165b36207961",
+      "status": "success",
+      "block": 12277862,
+      "at": "2026-12-05T19:52:18.198Z",
+      "link": "https://sepolia.etherscan.io/tx/0xaae2413a6466a2f8d9cf47b8755c695be77f9a034abe77db37b9165b36207961"
+    },
+    {
+      "step": "MilkChainRegistry contract",
+      "kind": "contract",
+      "address": "0x9bfba648cda3f51d48070b81e34b8976a7d7ef31",
+      "detail": {
+        "deployer": "0x34684de67245333c6b72F0828e172Ff7782cCF80"
+      },
+      "at": "2026-12-05T19:52:18.205Z",
+      "link": "https://sepolia.etherscan.io/address/0x9bfba648cda3f51d48070b81e34b8976a7d7ef31"
+    },
+    {
+      "step": "Mint Bloxchain BasicAccount via official BasicFactory",
+      "kind": "transaction",
+      "hash": "0xceb6287f91ecfbbfd77d8ec2189cb23c7da25e526cc4af5df0eaceef299bf205",
+      "status": "success",
+      "block": 12277863,
+      "detail": {
+        "owner": "0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9",
+        "factory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8"
+      },
+      "at": "2026-12-05T19:52:29.488Z",
+      "link": "https://sepolia.etherscan.io/tx/0xceb6287f91ecfbbfd77d8ec2189cb23c7da25e526cc4af5df0eaceef299bf205"
+    },
+    {
+      "step": "Bloxchain governed account (BasicAccount)",
+      "kind": "contract",
+      "address": "0x281F96AF02a2dA86B2505D53441694bf3DEDe306",
+      "detail": {
+        "owner": "0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9",
+        "broadcaster": "0x2e150F32ba7bDb534F2033f0554cd5fA9780f1cf",
+        "recovery": "0xaACb6956b25e3d9387aB60e6293C929E47E5C2E0"
+      },
+      "at": "2026-12-05T19:52:30.510Z",
+      "link": "https://sepolia.etherscan.io/address/0x281F96AF02a2dA86B2505D53441694bf3DEDe306"
+    },
+    {
+      "step": "Bind MilkChainRegistry to the governed account (one-shot)",
+      "kind": "transaction",
+      "hash": "0x3d3e182bee7401ced090fcb7df8218ba4b3fd6bfe6499ea231382f47aa251c8f",
+      "status": "success",
+      "block": 12277864,
+      "detail": {
+        "registry": "0x9bfba648cda3f51d48070b81e34b8976a7d7ef31",
+        "governor": "0x281F96AF02a2dA86B2505D53441694bf3DEDe306"
+      },
+      "at": "2026-12-05T19:52:40.809Z",
+      "link": "https://sepolia.etherscan.io/tx/0x3d3e182bee7401ced090fcb7df8218ba4b3fd6bfe6499ea231382f47aa251c8f"
     }
   ]
 }
