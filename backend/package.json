@@ -12,7 +12,9 @@
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "compile:registry": "node scripts/compile-registry.mjs"
+    "compile:registry": "node scripts/compile-registry.mjs",
+    "fund:wallets": "node --env-file=.env --import tsx src/integrations/fund-wallets.ts",
+    "ens:register": "node --env-file=.env --import tsx src/integrations/ens/register-name.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "^2.0.0",
