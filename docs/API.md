@@ -1,0 +1,145 @@
+# Milk Chain Backend API
+
+**Owner:** Omkar. **Consumer:** Danish (frontend). Source of truth for response shapes is the frontend Zod contract in `src/services/api/schemas.ts`; `backend/tests/contract.test.ts` imports those schemas and validates every endpoint against them, so a drift fails the test run.
+
+- **Base URL (local):** `http://localhost:8787/api` → set `VITE_API_BASE_URL=http://localhost:8787/api`
+- **Format:** JSON. Timestamps are ISO-8601 UTC.
+- **Mode:** the whole dataset is a deterministic **simulation** (Bengaluru, fictional participants). Every record has `provenance: "offchain"` until a real transaction exists. Nothing is marked `onchain` without a `chainRef`.
+- **Run:** `cd backend && npm install && npm start` (see "Local run" below).
+
+## Conventions
+
+| Item | Behaviour |
+| --- | --- |
+| Pagination | `?page=1&pageSize=20` (max 100) → `{ items, page, pageSize, total }` |
+| Errors | Non-2xx → `{ "message": string, "code": string, "issues"?: [{ path, message }] }` |
+| Status codes | `400` validation, `401` no credentials, `403` wrong role, `404` not found, `409` conflict, `413` upload too large, `429` rate limited, `500` internal |
+| Auth | Public reads and consumer writes need no credentials. Privileged endpoints need `Authorization: Bearer <key>` or `X-API-Key`. Keys are **interim** and will be replaced by wallet sign-in (SIWE); final authority for sensitive operations is the on-chain governed account. |
+| Roles | `administrator` (everything below), `food_safety_officer`, `processor` |
+| Rate limit | Public writes: 60 requests/minute/IP → `429` + `Retry-After` |
+
+## Verification and scans
+
+**Important for the verify page.** `GET` verification is **read-only**: it never records a scan. To register a physical verification the page must also call `POST /scans` (once per page load is fine; reopening is handled server-side).
+
+| Method & path | Auth | Purpose |
+| --- | --- | --- |
+| `GET /packages/:id/verification?token=` | public | `Verification` (alias: `GET /packages/:id/verify`) |
+| `POST /scans` | public, rate limited | Record a verification event, returns the fresh `Verification` |
+| `GET /packages/:id` | public | Identity record (`id, lotId, cartonId, status, issuedAt, revokedAt`) |
+| `POST /packages/generate` | processor/admin | Returns printable QR links for a lot's identities. Idempotent: identities are minted when the processor registers the lot |
+
+`Verification.status`: `verified`, `suspicious` (separate devices verified one package in different places), `invalid` (token mismatch), `revoked`, `unknown` (no such id, or issued but not yet activated).
+
+**Repeat visits vs duplicates.** Scans are grouped by the anonymous device `sessionId`. One device opening the page many times is one physical verification. A package is `suspicious` only when separate devices verify it more than 5 km apart, or 2+ devices verify it more than 10 km from its recorded retailer. One device far from the retailer, or 4+ devices, is `watch` (shown as `verified` with an explanatory reason). `duplicateAssessment.scanCount` counts devices, not page loads.
+
+`POST /scans` body:
+
+```json
+{
+  "packageId": "MC-PKG-000003",
+  "sessionId": "random-per-browser-string-8+chars",
+  "token": "from QR ?t=",
+  "location": { "lat": 12.9116, "lng": 77.6474, "accuracyM": 40 },
+  "source": "consumer"
+}
+```
+
+`sessionId` must be a random per-browser value (stored only as a keyed hash). `location` is optional; without it a scan cannot contribute to distance checks. Response `201`: `{ scanId, recordedAt, verification }`.
+
+Example `GET /packages/MC-PKG-000003/verification?token=…` (abridged; hash and distance values are illustrative):
+
+```json
+{
+  "packageId": "MC-PKG-000003",
+  "status": "suspicious",
+  "statusReasons": ["This package identity has been verified at different places by different devices. …", "Separate devices verified this single package in 2 different places (up to 16.4 km apart)."],
+  "product": { "name": "Demo UHT Toned Milk 500 ml", "brand": "Demo Dairy", "processorId": "PROC-01", "processorName": "Registered Demo Processor", "sizeMl": 500, "manufacturedAt": "2026-11-19T05:00:00.000Z", "expiresAt": "2027-02-17T05:00:00.000Z" },
+  "lotId": "MC-BLR-2026-001",
+  "cartonId": "MC-CTN-0001",
+  "retailer": { "id": "RTL-0231", "name": "Demo Retailer 0231", "area": "Malleshwaram" },
+  "proof": { "scheme": "oz-standard-v1:keccak256(keccak256(abi.encode(string packageId,string lotId))),sorted-pairs", "leaf": "0x…", "proof": ["0x…"], "root": "0x…" },
+  "batchCommitment": null,
+  "duplicateAssessment": { "scanCount": 3, "distinctLocations": 2, "assessment": "suspicious", "explanation": "…" },
+  "provenance": "offchain"
+}
+```
+
+`batchCommitment` is `null` until the lot root is committed on Sepolia (Bloxchain milestone). The frontend must show **ON-CHAIN VERIFIED** only when it is present and matches.
+
+## Complaints
+
+| Method & path | Auth | Notes |
+| --- | --- | --- |
+| `POST /complaints` | public, rate limited | `multipart/form-data`: `complaint` (JSON `NewComplaint`), optional `photo`, `invoice` (jpeg/png/webp/pdf, 5 MB). `Idempotency-Key: <clientDraftId>`. `201` new, `200` replay of the same draft |
+| `GET /complaints?caseId=` | public | Redacted `Complaint` list (no free text, no retailer details) |
+| `GET /complaints/:id` | public | One redacted `Complaint` (accepts id or reference) |
+| `GET /complaints/:id/detail` | officer/admin | Full confidential record |
+
+Complaint text, photos and personal details stay off-chain. Only a hash of each attachment is stored. A new complaint immediately re-runs the investigator, so linked complaints show `status: "linked_to_investigation"` and a `caseId`. A complaint is **not** forwarded to any authority.
+
+Validation errors return `400` with `issues[].path` (for example `description`).
+
+## Supply chain
+
+| Method & path | Notes |
+| --- | --- |
+| `GET /participants?role=&risk=&area=` · `GET /participants/:id` | `Participant`. `risk`/`riskSignals` are computed from investigations |
+| `GET /participants/by-address/:address` | `Me`. No wallets are bound yet, so roles are `[]` |
+| `GET /batches?collectionCentreId=&farmerId=` · `GET /batches/:id` | Milk batches (`:id` also accepts a lot id) |
+| `GET /quality-tests?batchId=` | **Simulated** laboratory evidence. `lab` always says "Simulated" |
+| `GET /lots?processorId=` · `GET /lots/:id` | Production lots with `merkleRoot` and reconciliation |
+| `GET /shipments?participantId=&status=` | Processor → distributor → retailer carton shipments |
+| `GET /supply-chain/network` · `GET /supply-chain/entities` | Graph and entity list for the map |
+| `GET /activity?type=&provenance=` | Event feed |
+
+## Investigations
+
+| Method & path | Auth | Notes |
+| --- | --- | --- |
+| `GET /intelligence/overview` | public | Dashboard metrics |
+| `GET /investigations?risk=&status=` | public | `InvestigationSummary` page |
+| `GET /investigations/:caseId` | public | Full `Investigation` |
+| `POST /investigations/analyze` | officer/admin | Re-run the Master Investigation Agent over current records |
+| `POST /investigations/:id/propose-action` | admin (investigator service) | Body `{ "recommendationId": "REC-3" }`. Creates a **pending** governance proposal. Only recommendations with `requiresApproval: true` qualify |
+
+Every sentence in `reasoning` cites record IDs (`SCAN-…`, `CMP-…`, `MC-SHP-…`, `QT-…`, lot ids) that exist in `evidence`; a test fails otherwise. Output is an investigation lead, never a finding of guilt.
+
+`propose-action` currently records the proposal **off-chain** (`provenance: "offchain"`, `onchainId: null`, `chainRef: null`) and returns `onchain: false`. On-chain submission arrives with the Bloxchain milestone.
+
+## Agents and governance (status)
+
+| Endpoint | Current behaviour |
+| --- | --- |
+| `GET /agents` | Four agents (`processor`, `distributor`, `retailer`, `investigator` `.milkchain.eth`) with `registered: false`, `account: null`, `mcpEndpoint: null`, `status: "unknown"` until ENS registration is done. Do not display these as registered. |
+| `GET /governance` | `governedAccount: null`, empty `roles`/`executions`, the off-chain role→operation table, and any pending proposals |
+| `POST /governance/proposals`, `…/:id/approve`, `…/:id/execute`, `GET /governance/history` | **Not implemented yet.** Planned for the Bloxchain milestone; names will not change without notice |
+
+## Simulation
+
+| Method & path | Auth | Notes |
+| --- | --- | --- |
+| `POST /simulation/run` | admin | Rebuild the world from the fixed seed and re-run the investigator |
+| `POST /simulation/reset` | admin | Rebuild only (no cases until `analyze`) |
+| `GET /health` | public | Liveness and counts |
+
+Reset always reproduces the same scenario: 6 farmers, 2 collection centres, 1 processor, 3 distributors, 12 retailers, 3 milk batches (1 rejected on simulated test evidence), 2 lots, 360 package identities, 15 cartons, 11 shipments, 129 scans, 6 complaints, 1 case (`MC-CASE-2026-001`, high risk, suspect `DIST-014`, 5 linked complaints, 1 unrelated complaint left unlinked).
+
+## Local run
+
+```bash
+cd backend
+npm install
+cp .env.example .env      # optional locally: dev defaults exist; production refuses them
+npm start                 # http://localhost:8787/api
+npm test                  # unit + contract tests
+npm run typecheck
+```
+
+## Known limitations
+
+- State is in memory and rebuilt on restart (deterministic). A database adapter is not built.
+- API keys are interim; wallet sign-in is not built.
+- Complaint attachments are hashed and measured but not stored.
+- ENS and Bloxchain are not integrated yet (see their docs when published).
+- Gemini narration is not built; analysis is deterministic.
