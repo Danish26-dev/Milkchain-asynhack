@@ -1,11 +1,18 @@
 import { createBrowserRouter, Navigate } from 'react-router'
+import RootLayout from './RootLayout'
 import { NotFound, RouteError } from './RouteError'
 
 /** Lazy route helper: each screen is its own chunk. */
 const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default })
 
 export const router = createBrowserRouter([
+  {
+    // root layout hosts the optional judge guide across every screen
+    element: <RootLayout />,
+    errorElement: <RouteError />,
+    children: [
   { path: '/', lazy: page(() => import('../App')), errorElement: <RouteError /> },
+  { path: '/demo/judge', lazy: page(() => import('../features/guide/JudgeDemoPage')), errorElement: <RouteError /> },
 
   {
     // consumer PWA: no wallet required anywhere below
@@ -53,4 +60,6 @@ export const router = createBrowserRouter([
   },
 
   { path: '*', element: <NotFound /> },
+    ],
+  },
 ])

@@ -12,7 +12,8 @@ import pkg from './package.json' with { type: 'json' }
  */
 const offlineChunks = new Set<string>()
 const OFFLINE_ROOTS = /src[\\/](features[\\/]consumer|services[\\/]api[\\/]demo|App\.tsx)/
-const NEVER_PRECACHE = /(three|HeroScene)-/
+// 3D chunks and the judge guide: fetched only when actually used, never by the consumer service worker
+const NEVER_PRECACHE = /(three|HeroScene|MooScene|GuideOverlay|JudgeDemoPage|moo)-/i
 
 function offlineChunkGraph(): Plugin {
   return {
@@ -77,7 +78,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // full-resolution logo is a source asset; the UI uses the 128px version
-        globIgnores: ['**/og-image.png', '**/brand/milkchain-logo.png'],
+        // judge-guide styles load with the guide, never via the consumer precache
+        globIgnores: ['**/og-image.png', '**/brand/milkchain-logo.png', '**/GuideOverlay-*.css', '**/JudgeDemoPage-*.css', '**/MooScene-*'],
         // precache only the JS the consumer PWA can need offline (see offlineChunkGraph)
         manifestTransforms: [
           async (entries) => ({

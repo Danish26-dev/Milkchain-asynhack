@@ -35,6 +35,22 @@ RainbowKit + wagmi + viem on **Ethereum Sepolia**.
 
 Roles come only from the backend for the connected address. Demo mode offers a *preview role* that changes the view and grants no permission.
 
+## MOO — the judge walkthrough
+
+Open **`/demo/judge`**. MOO, an original procedural 3D cow (Three.js + React Three Fiber, no external model), enters from the lower right, says hello and offers a guided tour. The tour drives the real application through seven stages, from the Bengaluru network to ENS and governance, spotlighting real interface elements (`data-moo-target`) and waiting for the judge to try each interaction:
+
+| Stage | Route | The judge… |
+| --- | --- | --- |
+| 1 Dairy Journey | `/app/network?trace=…` | watches a batch travel its recorded route; selects the processor |
+| 2 Product Identity | `/app/batches/MC-BLR-2026-001` | sees packages join cartons; picks a package |
+| 3 Consumer Verification | `/verify/:packageId` | reviews identity vs. lab evidence; expands a journey step |
+| 4 Counterfeit Detection | same page | runs the copied-QR simulation (repeat visit vs. second device) |
+| 5 Consumer Feedback | `/consumer/complaints/new/:packageId` | files a sample report |
+| 6 AI Investigation | `/app/investigations/MC-INV-001` | follows the correlation and the case report |
+| 7 Identity & Governance | `/app/agents`, `/app/governance` | inspects ENS resolution and permission-controlled actions |
+
+Progress persists in `localStorage`. After the tour, a small MOO launcher offers route-aware suggestions. **Reset demo** clears the tour, on-device reports and simulated scans. MOO and Three.js are downloaded only on devices that open `/demo/judge`; consumers never load them. Without WebGL (or with `?webgl=0`) MOO is drawn as SVG, and with reduced motion the animations stop.
+
 ## Demo mode and live mode
 
 | | `VITE_APP_MODE=demo` (default) | `VITE_APP_MODE=live` |
