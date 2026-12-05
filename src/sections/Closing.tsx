@@ -52,6 +52,12 @@ export function Footer() {
               <li>
                 <a href="#network">Network</a>
               </li>
+              <li>
+                <a href="/consumer/home">Consumer app</a>
+              </li>
+              <li>
+                <a href="/app">Supply chain &amp; authority app</a>
+              </li>
             </ul>
           </nav>
           <div>

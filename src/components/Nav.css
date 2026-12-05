@@ -164,3 +164,14 @@
     display: none;
   }
 }
+
+.nav__applink {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .nav__applink {
+    display: inline-block;
+    margin-right: var(--sp-2);
+  }
+}

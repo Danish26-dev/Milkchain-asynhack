@@ -85,8 +85,11 @@ export function Nav() {
         </nav>
 
         <div className="nav__actions">
-          <Button href="#demo" variant="primary" className="nav__cta">
-            View demo
+          <a href="/app" className="nav__link nav__applink">
+            For partners
+          </a>
+          <Button href="/consumer/home" variant="primary" className="nav__cta">
+            Verify a product
           </Button>
           <button
             ref={toggleRef}
@@ -123,9 +126,15 @@ export function Nav() {
                 </motion.li>
               ))}
               <li className="nav__mobile-cta">
-                <Button href="#demo" icon onClick={() => setOpen(false)}>
-                  View product demo
+                <Button href="/consumer/home" icon>
+                  Verify a product
                 </Button>
+              </li>
+              <li>
+                <a href="/app">
+                  <span className="mono">↗</span>
+                  Supply chain &amp; authority app
+                </a>
               </li>
             </ul>
           </motion.nav>
