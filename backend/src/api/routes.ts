@@ -8,6 +8,8 @@ import { AGENT_DEFS, presentAgent, SEPOLIA_CHAIN_ID } from './agents.ts'
 import { submitComplaint } from '../complaints/service.ts'
 import { recordScan } from '../package-identity/scans.ts'
 import { qrLink } from '../package-identity/tokens.ts'
+import { packageQrSvg } from '../package-identity/qr.ts'
+import { revokePackage, RevocationError } from '../package-identity/revocation.ts'
 import { ROLE_ACTIONS } from '../agents/roles.ts'
 
 const PackageIdParam = z.string().regex(/^MC-PKG-\d{6}$/i, 'expected a package id like MC-PKG-000123')
@@ -79,6 +81,26 @@ export function buildRouter(state: AppState): Router {
       idempotent: true,
       items: pkgs.map((p) => ({ packageId: p.id, cartonId: p.cartonId, qrLink: qrLink(cfg.PUBLIC_APP_URL, cfg.QR_TOKEN_SECRET, p.id) })),
     })
+  })
+
+  // Printable QR for one package. The link embeds the secret token, so it is processor/admin only.
+  r.get('/packages/:id/qr', processorOrAdmin, async (req, res) => {
+    const id = PackageIdParam.parse(req.params.id).toUpperCase()
+    if (!state.world.packages.has(id)) throw new HttpError(404, 'Package not found.', 'not_found')
+    res.type('image/svg+xml').set('Cache-Control', 'no-store').send(await packageQrSvg(cfg.PUBLIC_APP_URL, cfg.QR_TOKEN_SECRET, id))
+  })
+
+  // One-way. A revoked identity verifies as `revoked`; it is never re-activated.
+  r.post('/packages/:id/revoke', officerOrAdmin, json({ limit: '5kb' }), (req, res) => {
+    const id = PackageIdParam.parse(req.params.id).toUpperCase()
+    const { reason } = z.object({ reason: z.string().trim().min(10).max(200) }).parse(req.body)
+    try {
+      const p = revokePackage(state.world, id, reason, 'food_safety_officer')
+      res.json({ id: p.id, status: p.status, revokedAt: p.revokedAt, revokedReason: p.revokedReason })
+    } catch (e) {
+      if (e instanceof RevocationError) throw new HttpError(e.code === 'not_found' ? 404 : 409, e.message, e.code)
+      throw e
+    }
   })
 
   /* --------------------------------- complaints ------------------------------ */
