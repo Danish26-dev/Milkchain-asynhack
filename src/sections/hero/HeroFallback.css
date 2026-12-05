@@ -1,0 +1,38 @@
+.hero-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.hero-fallback__scene {
+  width: min(100%, 460px);
+  height: auto;
+}
+
+.hero-fallback__scan {
+  animation: hf-scan 3.6s var(--ease-in-out) infinite;
+}
+
+@keyframes hf-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(110px);
+  }
+}
+
+.hero-fallback__note {
+  position: absolute;
+  bottom: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}

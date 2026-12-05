@@ -1,0 +1,27 @@
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.wordmark--dark .wordmark__milk {
+  color: var(--mc-navy);
+}
+
+.wordmark--light .wordmark__milk {
+  color: var(--mc-white);
+}
+
+.wordmark__chain {
+  color: var(--mc-cobalt);
+}
+
+.wordmark--light .wordmark__chain {
+  color: var(--mc-sun);
+}
