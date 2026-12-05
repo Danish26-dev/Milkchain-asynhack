@@ -1,4 +1,6 @@
 import { Nav } from './components/Nav'
+import { Agent } from './sections/agent/Agent'
+import { CloneDetection } from './sections/clone/CloneDetection'
 import { ProductDemo } from './sections/demo/ProductDemo'
 import { Hero } from './sections/hero/Hero'
 import { Journey } from './sections/Journey'
@@ -18,6 +20,8 @@ export default function App() {
         <Solution />
         <Journey />
         <ProductDemo />
+        <CloneDetection />
+        <Agent />
       </main>
     </>
   )
