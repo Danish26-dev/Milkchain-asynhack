@@ -43,7 +43,7 @@
 
 .section-header__title {
   font-size: var(--fs-2xl);
-  max-width: 16ch;
+  max-width: 18ch;
 }
 
 .section-header--center .section-header__title {
