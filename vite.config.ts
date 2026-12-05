@@ -1,13 +1,51 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { OutputChunk } from 'rollup'
 import pkg from './package.json' with { type: 'json' }
 
+/**
+ * Collects the JS chunks the consumer PWA (and the landing page shell) can need offline,
+ * by walking Rollup's chunk graph. Only these are precached; the wallet stack, charts,
+ * map and 3D chunks are cached on first use instead of being downloaded by every shopper.
+ */
+const offlineChunks = new Set<string>()
+const OFFLINE_ROOTS = /src[\\/](features[\\/]consumer|services[\\/]api[\\/]demo|App\.tsx)/
+const NEVER_PRECACHE = /(three|HeroScene)-/
+
+function offlineChunkGraph(): Plugin {
+  return {
+    name: 'mc-offline-chunk-graph',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      offlineChunks.clear()
+      const chunks = Object.values(bundle).filter((c): c is OutputChunk => c.type === 'chunk')
+      const byFile = new Map(chunks.map((c) => [c.fileName, c]))
+      // static imports are always followed; dynamic imports only from the root chunks themselves
+      // (the entry chunk holds the router's lazy imports for every screen, so it must not leak through)
+      const visit = (file: string) => {
+        if (offlineChunks.has(file) || NEVER_PRECACHE.test(file)) return
+        const c = byFile.get(file)
+        if (!c) return
+        offlineChunks.add(file)
+        c.imports.forEach(visit)
+      }
+      for (const c of chunks) {
+        if (c.isEntry) visit(c.fileName)
+        if (c.moduleIds.some((id) => OFFLINE_ROOTS.test(id))) {
+          visit(c.fileName)
+          c.dynamicImports.forEach(visit)
+        }
+      }
+    },
+  }
+}
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
+    offlineChunkGraph(),
     VitePWA({
       // "prompt" lets the app show an "update available" notice instead of silently swapping code
       registerType: 'prompt',
@@ -38,8 +76,14 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // the 3D and wallet chunks are large; cache them on first use instead of precaching
-        globIgnores: ['**/three-*.js', '**/wallet-*.js', '**/og-image.png'],
+        globIgnores: ['**/og-image.png'],
+        // precache only the JS the consumer PWA can need offline (see offlineChunkGraph)
+        manifestTransforms: [
+          async (entries) => ({
+            manifest: entries.filter((e) => !e.url.endsWith('.js') || offlineChunks.has(e.url.replace(/^\//, ''))),
+            warnings: [],
+          }),
+        ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
@@ -48,9 +92,10 @@ export default defineConfig({
             options: { cacheName: 'google-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(three|wallet)-.*\.js$/.test(url.pathname),
+            // hashed build assets are immutable: cache every other chunk the first time it loads
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'lazy-chunks', expiration: { maxEntries: 10 } },
+            options: { cacheName: 'assets', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60 } },
           },
           {
             urlPattern: ({ url }) => /tile\.openstreetmap\.org$/.test(url.hostname),
@@ -73,10 +118,6 @@ export default defineConfig({
           if (!id.includes('node_modules')) return
           if (/[\\/](three|@react-three)[\\/]/.test(id)) return 'three'
           if (/[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion'
-          if (/[\\/](leaflet|react-leaflet|@react-leaflet)[\\/]/.test(id)) return 'map'
-          if (/[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/.test(id)) return 'charts'
-          // wallet stack: only loaded inside /app, never by the consumer PWA
-          if (/[\\/](@rainbow-me|wagmi|@wagmi|@walletconnect|@reown|@coinbase|@metamask|@safe-global|@base-org)[\\/]/.test(id)) return 'wallet'
         },
       },
     },

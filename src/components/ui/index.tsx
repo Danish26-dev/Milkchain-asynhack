@@ -92,7 +92,7 @@ export type Column<T> = { key: string; header: ReactNode; render: (row: T) => Re
 export function DataTable<T>({ columns, rows, rowKey, onRowClick, caption, empty }: { columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; onRowClick?: (r: T) => void; caption: string; empty?: ReactNode }) {
   if (!rows.length) return <>{empty ?? <EmptyState title="Nothing to show" body="No records match the current filters." />}</>
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={caption}>
       <table className="table">
         <caption className="visually-hidden">{caption}</caption>
         <thead>

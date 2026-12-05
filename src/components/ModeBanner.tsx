@@ -6,18 +6,18 @@ export function ModeBanner({ compact }: { compact?: boolean }) {
   const problems = liveConfigProblems()
   if (env.mode === 'demo') {
     return (
-      <div className="mode-banner mode-banner--demo" role="note">
+      <aside className="mode-banner mode-banner--demo" aria-label="Data source">
         <strong>Demo mode</strong>
         <span>{compact ? 'Synthetic data · nothing is sent or put on-chain' : 'Synthetic Bengaluru data. Nothing you do here is sent to a server or recorded on a blockchain.'}</span>
-      </div>
+      </aside>
     )
   }
   if (problems.length) {
     return (
-      <div className="mode-banner mode-banner--error" role="alert">
+      <aside className="mode-banner mode-banner--error" aria-label="Configuration problem" role="alert">
         <strong>Live mode misconfigured</strong>
         <span>{problems[0]}</span>
-      </div>
+      </aside>
     )
   }
   return null

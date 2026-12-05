@@ -16,7 +16,7 @@ createRoot(document.getElementById('root')!).render(
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: 'var(--font-body)' } }} />
+        <Toaster position="top-center" closeButton toastOptions={{ style: { fontFamily: 'var(--font-body)' } }} />
         <PwaUpdatePrompt />
       </QueryClientProvider>
     </MotionConfig>
