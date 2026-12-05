@@ -66,6 +66,7 @@ export const resolverAbi = parseAbi([
   'function grantRootRoles(uint256 roleBitmap, address account) returns (bool)',
   'function grantSetterRoles(bytes setter, address account) returns (bool)',
   'function hasRootRoles(uint256 roleBitmap, address account) view returns (bool)',
+  'function hasRoles(uint256 resource, uint256 roleBitmap, address account) view returns (bool)',
 ])
 
 /** Resolver roles (docs: Permissioned Resolver > EAC Integration). */
