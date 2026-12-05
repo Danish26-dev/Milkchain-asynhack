@@ -332,6 +332,52 @@
       },
       "at": "2026-12-05T19:31:38.549Z",
       "link": "https://sepolia.etherscan.io/tx/0xe5ce4743c7a436a3025f439eabe11416e6d190073cb3ae325774f3474e680ecc"
+    },
+    {
+      "step": "ERC-8004 register Master Investigation Agent",
+      "kind": "transaction",
+      "hash": "0x37d620e4e0a0940170db48fc0adbbec7efd9f29272b3640fc1ee587f52ffc90e",
+      "status": "success",
+      "block": 12277792,
+      "detail": {
+        "agent": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:35:32.998Z",
+      "link": "https://sepolia.etherscan.io/tx/0x37d620e4e0a0940170db48fc0adbbec7efd9f29272b3640fc1ee587f52ffc90e"
+    },
+    {
+      "step": "ERC-8004 agent",
+      "kind": "note",
+      "detail": {
+        "agentId": "11836",
+        "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+        "owner": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:35:33.011Z"
+    },
+    {
+      "step": "ERC-8004 setAgentURI with registrations back-reference",
+      "kind": "transaction",
+      "hash": "0x520a8ea72ae648dd70887bb0c384c9e3f6e0ede882bab9aea0ef3b01464c53d0",
+      "status": "success",
+      "block": 12277793,
+      "detail": {
+        "agentId": "11836"
+      },
+      "at": "2026-12-05T19:35:38.103Z",
+      "link": "https://sepolia.etherscan.io/tx/0x520a8ea72ae648dd70887bb0c384c9e3f6e0ede882bab9aea0ef3b01464c53d0"
+    },
+    {
+      "step": "ENSIP-25 agent-registration record on investigator.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x58b0d21d8e2aabd6c5701f61c86abed7204de83e2edadef0ce7b81cab9aec6a7",
+      "status": "success",
+      "block": 12277794,
+      "detail": {
+        "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11836]"
+      },
+      "at": "2026-12-05T19:35:52.613Z",
+      "link": "https://sepolia.etherscan.io/tx/0x58b0d21d8e2aabd6c5701f61c86abed7204de83e2edadef0ce7b81cab9aec6a7"
     }
   ]
 }
