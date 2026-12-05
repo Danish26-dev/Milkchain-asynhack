@@ -1,0 +1,32 @@
+{
+  "name": "milkchain-backend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Milk Chain backend: simulation, package identity engine, duplicate detection, complaints and the Master Investigation Agent.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "simulate": "tsx src/simulation/cli.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "multer": "^2.0.2",
+    "viem": "^2.58.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.5",
+    "typescript": "~5.9.0",
+    "vitest": "^4.1.12"
+  }
+}
