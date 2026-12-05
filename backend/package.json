@@ -12,7 +12,7 @@
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "simulate": "tsx src/simulation/cli.ts"
+    "compile:registry": "node scripts/compile-registry.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -24,11 +24,16 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ethereumjs/common": "^10.1.3",
+    "@ethereumjs/evm": "^10.1.3",
+    "@ethereumjs/statemanager": "^10.1.3",
+    "@ethereumjs/util": "^10.1.3",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.6",
+    "solc": "^0.8.39",
     "tsx": "^4.20.5",
     "typescript": "~5.9.0",
     "vitest": "^4.1.12"
