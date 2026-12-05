@@ -452,3 +452,132 @@
   box-shadow: var(--shadow);
   transform: translateY(-2px);
 }
+
+.case-grid {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  margin: var(--sp-4) 0;
+}
+
+.app__main > .card + .card,
+.app__main > .notice + .card,
+.app__main > .notice + .case-grid {
+  margin-top: var(--sp-4);
+}
+
+.case-n {
+  font-size: var(--fs-xs);
+  color: var(--mc-cobalt);
+  margin-right: 4px;
+}
+
+.reasoning {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.reasoning li::marker {
+  font-family: var(--font-mono);
+  color: var(--mc-cobalt);
+}
+
+.review {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--radius);
+  background: var(--mc-sun-100);
+}
+
+.review--approved {
+  background: #e3f3ea;
+}
+
+.review--rejected {
+  background: #fbe5e1;
+}
+
+.review--in_review {
+  background: var(--mc-cobalt-100);
+}
+
+.review__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--mc-white);
+}
+
+.evidence,
+.recs,
+.caps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.evidence li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sp-3);
+  align-items: center;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rec {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sp-3);
+  align-items: start;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--mc-navy);
+  border-radius: var(--radius);
+}
+
+.rec__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--mc-navy);
+  color: var(--mc-sun);
+}
+
+.rec__action {
+  font-weight: 600;
+}
+
+.rec__state {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
+@media (max-width: 640px) {
+  .rec {
+    grid-template-columns: auto 1fr;
+  }
+  .rec__state {
+    grid-column: 2;
+    justify-items: start;
+  }
+}
+
+.caps li {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: 8px;
+  background: var(--mc-beige);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}

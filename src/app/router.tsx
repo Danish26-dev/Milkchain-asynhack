@@ -31,6 +31,10 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: null },
+      { path: 'overview', lazy: page(() => import('../features/app/OverviewPage')) },
+      { path: 'investigations', lazy: page(() => import('../features/app/InvestigationsPage')) },
+      { path: 'investigations/:caseId', lazy: page(() => import('../features/app/InvestigationDetailPage')) },
+      { path: 'agent-network', lazy: page(() => import('../features/app/AgentNetworkPage')) },
       { path: 'dashboard', lazy: page(() => import('../features/app/DashboardPage')) },
       { path: 'network', lazy: page(() => import('../features/app/NetworkPage')) },
       { path: 'participants', lazy: page(() => import('../features/app/ParticipantsPage')) },
