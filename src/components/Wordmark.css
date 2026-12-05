@@ -1,13 +1,24 @@
 .wordmark {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.28em;
+  align-items: center;
+  gap: 0.45em;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.35rem;
   letter-spacing: -0.03em;
   line-height: 1;
   text-transform: uppercase;
+}
+
+.wordmark__mark {
+  display: block;
+  height: 1.75em;
+  width: auto;
+  flex: none;
+}
+
+.wordmark__text {
+  white-space: nowrap;
 }
 
 .wordmark--dark .wordmark__milk {

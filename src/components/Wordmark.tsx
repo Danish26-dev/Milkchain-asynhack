@@ -1,15 +1,13 @@
 import './Wordmark.css'
 
-/**
- * Typographic wordmark. The repository has no selected logo asset yet,
- * so this deliberately uses type only rather than inventing a symbol.
- * Replace with the official asset once it is added to /public.
- */
-export function Wordmark({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
+/** Milk Chain logo mark plus the MILK CHAIN wordmark. */
+export function Wordmark({ tone = 'dark', mark = true }: { tone?: 'dark' | 'light'; mark?: boolean }) {
   return (
     <span className={`wordmark wordmark--${tone}`}>
-      <span className="wordmark__milk">Milk</span>{' '}
-      <span className="wordmark__chain">Chain</span>
+      {mark && <img className="wordmark__mark" src="/brand/milkchain-logo-128.png" alt="" width={102} height={128} decoding="async" />}
+      <span className="wordmark__text">
+        <span className="wordmark__milk">Milk</span> <span className="wordmark__chain">Chain</span>
+      </span>
     </span>
   )
 }

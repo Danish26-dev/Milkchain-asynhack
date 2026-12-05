@@ -50,7 +50,7 @@ export default defineConfig({
       // "prompt" lets the app show an "update available" notice instead of silently swapping code
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon-32.png', 'favicon-48.png', 'apple-touch-icon.png', 'brand/milkchain-logo-128.png'],
       manifest: {
         id: '/consumer/home',
         name: 'Milk Chain — Know Your Milk',
@@ -76,7 +76,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/og-image.png'],
+        // full-resolution logo is a source asset; the UI uses the 128px version
+        globIgnores: ['**/og-image.png', '**/brand/milkchain-logo.png'],
         // precache only the JS the consumer PWA can need offline (see offlineChunkGraph)
         manifestTransforms: [
           async (entries) => ({

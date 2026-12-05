@@ -110,7 +110,7 @@ docs/
 | Deep Navy | `#101C36` |
 | White | `#FFFFFF` |
 
-The header and footer use a typographic wordmark until the official logo asset is added to the repository.
+The logo lives in `public/brand/` (`milkchain-logo.png` is the full-resolution source; the UI uses `milkchain-logo-128.png`). Favicons, PWA icons and the Open Graph image are generated from it.
 
 ## License
 
