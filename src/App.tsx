@@ -1,5 +1,7 @@
 import { Nav } from './components/Nav'
+import { ProductDemo } from './sections/demo/ProductDemo'
 import { Hero } from './sections/hero/Hero'
+import { Journey } from './sections/Journey'
 import { Problem } from './sections/Problem'
 import { Solution } from './sections/Solution'
 
@@ -14,6 +16,8 @@ export default function App() {
         <Hero />
         <Problem />
         <Solution />
+        <Journey />
+        <ProductDemo />
       </main>
     </>
   )

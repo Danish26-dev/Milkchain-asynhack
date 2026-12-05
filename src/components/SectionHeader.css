@@ -61,3 +61,7 @@
 .section--dark .section-header__body {
   color: var(--text-on-dark-muted);
 }
+
+.section-header__body .sim-badge {
+  justify-self: start;
+}

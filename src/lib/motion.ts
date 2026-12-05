@@ -33,5 +33,5 @@ export const stagger = (gap = 0.08, delay = 0): Variants => ({
 export const inView = {
   initial: 'hidden',
   whileInView: 'show',
-  viewport: { once: true, amount: 0.25 },
+  viewport: { once: true, amount: 0.15 },
 } as const
