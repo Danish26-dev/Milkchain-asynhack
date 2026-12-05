@@ -1,0 +1,383 @@
+{
+  "network": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "entries": [
+    {
+      "step": "Fund OFFICER wallet",
+      "kind": "transaction",
+      "hash": "0xf5e531af5254068f2b2dc6b3d8194e0421bcdd4cca2284eb391d464fbd89c235",
+      "status": "success",
+      "block": 12277713,
+      "detail": {
+        "wallet": "0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9",
+        "role": "OFFICER"
+      },
+      "at": "2026-12-05T19:18:07.610Z",
+      "link": "https://sepolia.etherscan.io/tx/0xf5e531af5254068f2b2dc6b3d8194e0421bcdd4cca2284eb391d464fbd89c235"
+    },
+    {
+      "step": "Fund BROADCASTER wallet",
+      "kind": "transaction",
+      "hash": "0xc3e53ffac7e44570e215d5fa71c47ae08d79a51e386f7489c1161e2bcc8c0287",
+      "status": "success",
+      "block": 12277714,
+      "detail": {
+        "wallet": "0x2e150F32ba7bDb534F2033f0554cd5fA9780f1cf",
+        "role": "BROADCASTER"
+      },
+      "at": "2026-12-05T19:18:17.763Z",
+      "link": "https://sepolia.etherscan.io/tx/0xc3e53ffac7e44570e215d5fa71c47ae08d79a51e386f7489c1161e2bcc8c0287"
+    },
+    {
+      "step": "Fund INVESTIGATOR_AGENT wallet",
+      "kind": "transaction",
+      "hash": "0x9d70b12dd6b440b2d49d7c60306d50a258ab5b042c04938fcb24d21c325556ca",
+      "status": "success",
+      "block": 12277716,
+      "detail": {
+        "wallet": "0x12c64432613987dA1f095df19aF80865E893d4D9",
+        "role": "INVESTIGATOR_AGENT"
+      },
+      "at": "2026-12-05T19:18:40.044Z",
+      "link": "https://sepolia.etherscan.io/tx/0x9d70b12dd6b440b2d49d7c60306d50a258ab5b042c04938fcb24d21c325556ca"
+    },
+    {
+      "step": "Fund PROCESSOR_AGENT wallet",
+      "kind": "transaction",
+      "hash": "0x8a7a1eef80d281b9246c351aff92c6d471c51333ccf4d8e49a9b8944af12ed63",
+      "status": "success",
+      "block": 12277718,
+      "detail": {
+        "wallet": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726",
+        "role": "PROCESSOR_AGENT"
+      },
+      "at": "2026-12-05T19:19:02.773Z",
+      "link": "https://sepolia.etherscan.io/tx/0x8a7a1eef80d281b9246c351aff92c6d471c51333ccf4d8e49a9b8944af12ed63"
+    },
+    {
+      "step": "Fund DISTRIBUTOR_AGENT wallet",
+      "kind": "transaction",
+      "hash": "0x29d53f68c833df4b664576a95acd7eb635fa682e8572303fd00534c7c41de653",
+      "status": "success",
+      "block": 12277719,
+      "detail": {
+        "wallet": "0xa2d756577165EaBCD03e17162177e95ABe0dc696",
+        "role": "DISTRIBUTOR_AGENT"
+      },
+      "at": "2026-12-05T19:19:29.836Z",
+      "link": "https://sepolia.etherscan.io/tx/0x29d53f68c833df4b664576a95acd7eb635fa682e8572303fd00534c7c41de653"
+    },
+    {
+      "step": "Mint MockUSDC for the ENS registration fee",
+      "kind": "transaction",
+      "hash": "0x1d2050cbfbbcc3f5beb6edb5a85b96396f317985e9f8c561b764dc4380e216dc",
+      "status": "success",
+      "block": 12277734,
+      "detail": {
+        "amount": "50 MockUSDC (testnet mock token)"
+      },
+      "at": "2026-12-05T19:22:50.295Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1d2050cbfbbcc3f5beb6edb5a85b96396f317985e9f8c561b764dc4380e216dc"
+    },
+    {
+      "step": "Deploy Permissioned Resolver proxy for the project owner",
+      "kind": "transaction",
+      "hash": "0xe11621bf85c78f2a4dfd63e5108d185721a39ca9ef14b72bf4edb7a2d764db19",
+      "status": "success",
+      "block": 12277735,
+      "at": "2026-12-05T19:23:34.490Z",
+      "link": "https://sepolia.etherscan.io/tx/0xe11621bf85c78f2a4dfd63e5108d185721a39ca9ef14b72bf4edb7a2d764db19"
+    },
+    {
+      "step": "Deploy Permissioned Resolver proxy for the project owner (address)",
+      "kind": "contract",
+      "address": "0x8C68556D5fce026472e38d1F672CCBf0A46c37D4",
+      "at": "2026-12-05T19:23:34.496Z",
+      "link": "https://sepolia.etherscan.io/address/0x8C68556D5fce026472e38d1F672CCBf0A46c37D4"
+    },
+    {
+      "step": "Deploy subname registry proxy for milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xcfc765851906fb602d55deef4484700572b33ae9d4eebac6f1a4d3dbbe98f4c5",
+      "status": "success",
+      "block": 12277738,
+      "at": "2026-12-05T19:23:40.238Z",
+      "link": "https://sepolia.etherscan.io/tx/0xcfc765851906fb602d55deef4484700572b33ae9d4eebac6f1a4d3dbbe98f4c5"
+    },
+    {
+      "step": "Deploy subname registry proxy for milkchain.eth (address)",
+      "kind": "contract",
+      "address": "0x4879DCccE05c6c09e07133F34044b2F066594e87",
+      "at": "2026-12-05T19:23:40.242Z",
+      "link": "https://sepolia.etherscan.io/address/0x4879DCccE05c6c09e07133F34044b2F066594e87"
+    },
+    {
+      "step": "ENS commit for milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x417a7031479314ab2c7be38e8ae344aef5cf9c282e99d45dd2ae5e3e0a9d75d0",
+      "status": "success",
+      "block": 12277739,
+      "at": "2026-12-05T19:23:50.131Z",
+      "link": "https://sepolia.etherscan.io/tx/0x417a7031479314ab2c7be38e8ae344aef5cf9c282e99d45dd2ae5e3e0a9d75d0"
+    },
+    {
+      "step": "Approve the ENS registrar to spend MockUSDC",
+      "kind": "transaction",
+      "hash": "0xebebfd723c3c3a284e063c699c157f2cb6362285959d1e2714919498b4ddb1c5",
+      "status": "success",
+      "block": 12277745,
+      "at": "2026-12-05T19:25:11.736Z",
+      "link": "https://sepolia.etherscan.io/tx/0xebebfd723c3c3a284e063c699c157f2cb6362285959d1e2714919498b4ddb1c5"
+    },
+    {
+      "step": "Register milkchain.eth on ENSv2 (Sepolia)",
+      "kind": "transaction",
+      "hash": "0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d",
+      "status": "success",
+      "block": 12277747,
+      "detail": {
+        "name": "milkchain.eth",
+        "owner": "0x34684de67245333c6b72F0828e172Ff7782cCF80",
+        "resolver": "0x8C68556D5fce026472e38d1F672CCBf0A46c37D4",
+        "subnameRegistry": "0x4879DCccE05c6c09e07133F34044b2F066594e87"
+      },
+      "at": "2026-12-05T19:25:30.014Z",
+      "link": "https://sepolia.etherscan.io/tx/0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d"
+    },
+    {
+      "step": "milkchain.eth resolver",
+      "kind": "contract",
+      "address": "0x8C68556D5fce026472e38d1F672CCBf0A46c37D4",
+      "detail": {
+        "role": "Permissioned Resolver proxy"
+      },
+      "at": "2026-12-05T19:25:30.018Z",
+      "link": "https://sepolia.etherscan.io/address/0x8C68556D5fce026472e38d1F672CCBf0A46c37D4"
+    },
+    {
+      "step": "milkchain.eth subname registry",
+      "kind": "contract",
+      "address": "0x4879DCccE05c6c09e07133F34044b2F066594e87",
+      "detail": {
+        "role": "UserRegistry proxy"
+      },
+      "at": "2026-12-05T19:25:30.021Z",
+      "link": "https://sepolia.etherscan.io/address/0x4879DCccE05c6c09e07133F34044b2F066594e87"
+    },
+    {
+      "step": "Register subname processor.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xe4207068155c5d69c7509d26f9c9788b4c1979b4be7cfb5d8fa980a990f5d021",
+      "status": "success",
+      "block": 12277763,
+      "detail": {
+        "name": "processor.milkchain.eth",
+        "owner": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726"
+      },
+      "at": "2026-12-05T19:29:07.713Z",
+      "link": "https://sepolia.etherscan.io/tx/0xe4207068155c5d69c7509d26f9c9788b4c1979b4be7cfb5d8fa980a990f5d021"
+    },
+    {
+      "step": "ENS addr processor.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xec9a650d8f42aaefd0d57e2e9ef7f14ea0b9950c0f5ca8fda0e59901847d4ede",
+      "status": "success",
+      "block": 12277764,
+      "detail": {
+        "name": "processor.milkchain.eth",
+        "address": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726"
+      },
+      "at": "2026-12-05T19:29:18.670Z",
+      "link": "https://sepolia.etherscan.io/tx/0xec9a650d8f42aaefd0d57e2e9ef7f14ea0b9950c0f5ca8fda0e59901847d4ede"
+    },
+    {
+      "step": "ENS record processor.milkchain.eth agent-context",
+      "kind": "transaction",
+      "hash": "0x1d23500c30c5d5e1c50e4398c2edb178bf964208cd73f40c29de3a8ac78bcb71",
+      "status": "success",
+      "block": 12277765,
+      "detail": {
+        "name": "processor.milkchain.eth",
+        "key": "agent-context"
+      },
+      "at": "2026-12-05T19:29:42.121Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1d23500c30c5d5e1c50e4398c2edb178bf964208cd73f40c29de3a8ac78bcb71"
+    },
+    {
+      "step": "Register subname distributor.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x831ea0204a4d7c2a0065385624c20e967bcd4e7055ecc81fc62b05393d2cae74",
+      "status": "success",
+      "block": 12277766,
+      "detail": {
+        "name": "distributor.milkchain.eth",
+        "owner": "0xa2d756577165EaBCD03e17162177e95ABe0dc696"
+      },
+      "at": "2026-12-05T19:29:52.091Z",
+      "link": "https://sepolia.etherscan.io/tx/0x831ea0204a4d7c2a0065385624c20e967bcd4e7055ecc81fc62b05393d2cae74"
+    },
+    {
+      "step": "ENS addr distributor.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x3c5abc1e5833854245fb2febfbe9c54d349059f31a0fc89d6f3f075b49dacec9",
+      "status": "success",
+      "block": 12277767,
+      "detail": {
+        "name": "distributor.milkchain.eth",
+        "address": "0xa2d756577165EaBCD03e17162177e95ABe0dc696"
+      },
+      "at": "2026-12-05T19:30:06.670Z",
+      "link": "https://sepolia.etherscan.io/tx/0x3c5abc1e5833854245fb2febfbe9c54d349059f31a0fc89d6f3f075b49dacec9"
+    },
+    {
+      "step": "ENS record distributor.milkchain.eth agent-context",
+      "kind": "transaction",
+      "hash": "0xccf9bbd492ab14e590712608d84ee4914500e5a3bc1ddae9c3cb463577410eaf",
+      "status": "success",
+      "block": 12277768,
+      "detail": {
+        "name": "distributor.milkchain.eth",
+        "key": "agent-context"
+      },
+      "at": "2026-12-05T19:30:16.734Z",
+      "link": "https://sepolia.etherscan.io/tx/0xccf9bbd492ab14e590712608d84ee4914500e5a3bc1ddae9c3cb463577410eaf"
+    },
+    {
+      "step": "Register subname retailer.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x693fe927b2a1bab3bfe1f18e902783b1d137bd4889c946b65296b4d8b2ab8ceb",
+      "status": "success",
+      "block": 12277769,
+      "detail": {
+        "name": "retailer.milkchain.eth",
+        "owner": "0x34684de67245333c6b72F0828e172Ff7782cCF80"
+      },
+      "at": "2026-12-05T19:30:26.667Z",
+      "link": "https://sepolia.etherscan.io/tx/0x693fe927b2a1bab3bfe1f18e902783b1d137bd4889c946b65296b4d8b2ab8ceb"
+    },
+    {
+      "step": "ENS addr retailer.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x1c25919fd18581aa0b3e4c0bc82fbe6a5867370d5ec1313bf248928314584a3a",
+      "status": "success",
+      "block": 12277770,
+      "detail": {
+        "name": "retailer.milkchain.eth",
+        "address": "0x34684de67245333c6b72F0828e172Ff7782cCF80"
+      },
+      "at": "2026-12-05T19:30:40.742Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1c25919fd18581aa0b3e4c0bc82fbe6a5867370d5ec1313bf248928314584a3a"
+    },
+    {
+      "step": "ENS record retailer.milkchain.eth agent-context",
+      "kind": "transaction",
+      "hash": "0xaf31bd8b47eddf8d45a3d708fee49effcfeecc1fc7ec1c375d64acd73e5a76f2",
+      "status": "success",
+      "block": 12277771,
+      "detail": {
+        "name": "retailer.milkchain.eth",
+        "key": "agent-context"
+      },
+      "at": "2026-12-05T19:30:50.677Z",
+      "link": "https://sepolia.etherscan.io/tx/0xaf31bd8b47eddf8d45a3d708fee49effcfeecc1fc7ec1c375d64acd73e5a76f2"
+    },
+    {
+      "step": "Register subname investigator.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x1319e6f4c0e1f331a8d332c1b992d63f6c12e6de9ad8234d3450dbf5ebffe61f",
+      "status": "success",
+      "block": 12277772,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "owner": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:31:05.046Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1319e6f4c0e1f331a8d332c1b992d63f6c12e6de9ad8234d3450dbf5ebffe61f"
+    },
+    {
+      "step": "ENS addr investigator.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xd4e1d687f70579c8d7ac3c58c20230ab181687057a95109f5798afcac3c99269",
+      "status": "success",
+      "block": 12277773,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "address": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:31:19.304Z",
+      "link": "https://sepolia.etherscan.io/tx/0xd4e1d687f70579c8d7ac3c58c20230ab181687057a95109f5798afcac3c99269"
+    },
+    {
+      "step": "ENS record investigator.milkchain.eth agent-context",
+      "kind": "transaction",
+      "hash": "0x66d417a05a36722881e7922862083a197ae21b582317b71219ff5c2f4cc05e22",
+      "status": "success",
+      "block": 12277774,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "key": "agent-context"
+      },
+      "at": "2026-12-05T19:31:28.950Z",
+      "link": "https://sepolia.etherscan.io/tx/0x66d417a05a36722881e7922862083a197ae21b582317b71219ff5c2f4cc05e22"
+    },
+    {
+      "step": "ENS record milkchain.eth agent-context",
+      "kind": "transaction",
+      "hash": "0xe5ce4743c7a436a3025f439eabe11416e6d190073cb3ae325774f3474e680ecc",
+      "status": "success",
+      "block": 12277775,
+      "detail": {
+        "name": "milkchain.eth",
+        "key": "agent-context"
+      },
+      "at": "2026-12-05T19:31:38.549Z",
+      "link": "https://sepolia.etherscan.io/tx/0xe5ce4743c7a436a3025f439eabe11416e6d190073cb3ae325774f3474e680ecc"
+    },
+    {
+      "step": "ERC-8004 register Master Investigation Agent",
+      "kind": "transaction",
+      "hash": "0x37d620e4e0a0940170db48fc0adbbec7efd9f29272b3640fc1ee587f52ffc90e",
+      "status": "success",
+      "block": 12277792,
+      "detail": {
+        "agent": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:35:32.998Z",
+      "link": "https://sepolia.etherscan.io/tx/0x37d620e4e0a0940170db48fc0adbbec7efd9f29272b3640fc1ee587f52ffc90e"
+    },
+    {
+      "step": "ERC-8004 agent",
+      "kind": "note",
+      "detail": {
+        "agentId": "11836",
+        "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+        "owner": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:35:33.011Z"
+    },
+    {
+      "step": "ERC-8004 setAgentURI with registrations back-reference",
+      "kind": "transaction",
+      "hash": "0x520a8ea72ae648dd70887bb0c384c9e3f6e0ede882bab9aea0ef3b01464c53d0",
+      "status": "success",
+      "block": 12277793,
+      "detail": {
+        "agentId": "11836"
+      },
+      "at": "2026-12-05T19:35:38.103Z",
+      "link": "https://sepolia.etherscan.io/tx/0x520a8ea72ae648dd70887bb0c384c9e3f6e0ede882bab9aea0ef3b01464c53d0"
+    },
+    {
+      "step": "ENSIP-25 agent-registration record on investigator.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x58b0d21d8e2aabd6c5701f61c86abed7204de83e2edadef0ce7b81cab9aec6a7",
+      "status": "success",
+      "block": 12277794,
+      "detail": {
+        "key": "agent-registration[0x0001000003aa36a7148004a818bfb912233c491871b3d84c89a494bd9e][11836]"
+      },
+      "at": "2026-12-05T19:35:52.613Z",
+      "link": "https://sepolia.etherscan.io/tx/0x58b0d21d8e2aabd6c5701f61c86abed7204de83e2edadef0ce7b81cab9aec6a7"
+    }
+  ]
+}

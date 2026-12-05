@@ -1,0 +1,370 @@
+{
+  "contractName": "MilkChainRegistry",
+  "compiler": "solc 0.8.39+commit.ce47f2c8.Emscripten.clang",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "name": "AlreadyRegistered",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "EmptyId",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "GovernorAlreadyBound",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotGovernor",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "ZeroAddress",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "governor",
+          "type": "address"
+        }
+      ],
+      "name": "GovernorBound",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "proposalId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "caseId",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "evidenceRoot",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "action",
+          "type": "string"
+        }
+      ],
+      "name": "InvestigationActionProposed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "batchId",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "evidenceHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "LabEvidenceCommitted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "lotId",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "merkleRoot",
+          "type": "bytes32"
+        }
+      ],
+      "name": "LotRegistered",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "shipmentId",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "recordHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "ShipmentRecorded",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "lotId",
+          "type": "string"
+        }
+      ],
+      "name": "batchRoot",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "governor_",
+          "type": "address"
+        }
+      ],
+      "name": "bindGovernor",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "batchId",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "evidenceHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "commitLabEvidence",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "deployer",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "governor",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "batchId",
+          "type": "string"
+        }
+      ],
+      "name": "labEvidence",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "name": "proposalAt",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "caseId",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "evidenceRoot",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "string",
+          "name": "action",
+          "type": "string"
+        },
+        {
+          "internalType": "uint64",
+          "name": "proposedAt",
+          "type": "uint64"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "proposalCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "caseId",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "evidenceRoot",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "string",
+          "name": "action",
+          "type": "string"
+        }
+      ],
+      "name": "proposeInvestigationAction",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "proposalId",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "shipmentId",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "recordHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "recordShipment",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "lotId",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "merkleRoot",
+          "type": "bytes32"
+        }
+      ],
+      "name": "registerLot",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "shipmentId",
+          "type": "string"
+        }
+      ],
+      "name": "shipmentHash",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0604052348015600e575f5ffd5b5033608052608051610d2a6100325f395f818161016801526107ff0152610d2a5ff3fe608060405234801561000f575f5ffd5b50600436106100b1575f3560e01c8063d5f394881161006e578063d5f3948814610163578063d77a44281461018a578063da35c6641461019d578063dc3cda64146101a5578063ebc613ca146101b8578063f8ded6be146101cb575f5ffd5b80630c340a24146100b55780630f4fca1f146100e45780631efaf8bc146100f95780635bb838cb1461011a57806385d189e21461013d5780638a252bed14610150575b5f5ffd5b5f546100c7906001600160a01b031681565b6040516001600160a01b0390911681526020015b60405180910390f35b6100f76100f2366004610919565b6101de565b005b61010c610107366004610961565b6102d3565b6040519081526020016100db565b61012d6101283660046109a0565b610305565b6040516100db94939291906109e5565b61010c61014b366004610961565b610475565b6100f761015e366004610919565b610489565b6100c77f000000000000000000000000000000000000000000000000000000000000000081565b61010c610198366004610a2b565b610567565b60045461010c565b6100f76101b3366004610919565b610702565b61010c6101c6366004610961565b6107e0565b6100f76101d9366004610aa4565b6107f4565b5f546001600160a01b0316331461020857604051633b8d9d7560e21b815260040160405180910390fd5b5f829003610229576040516348bf27b560e11b815260040160405180910390fd5b5f838360405161023a929190610ad1565b60408051918290039091205f818152600260205291909120549091501561028157838360405163029e8f5f60e21b8152600401610278929190610b08565b60405180910390fd5b5f8181526002602052604090819020839055517f7e187053db6883d141cbbcbde8f3fc785d2ca9217c8bb45ff0e78336f0683bfd906102c590869086908690610b23565b60405180910390a150505050565b5f60035f84846040516102e7929190610ad1565b604051809103902081526020019081526020015f2054905092915050565b60605f60605f5f6004868154811061031f5761031f610b46565b905f5260205f2090600402019050805f01816001015482600201836003015f9054906101000a900467ffffffffffffffff1683805461035d90610b5a565b80601f016020809104026020016040519081016040528092919081815260200182805461038990610b5a565b80156103d45780601f106103ab576101008083540402835291602001916103d4565b820191905f5260205f20905b8154815290600101906020018083116103b757829003601f168201915b505050505093508180546103e790610b5a565b80601f016020809104026020016040519081016040528092919081815260200182805461041390610b5a565b801561045e5780601f106104355761010080835404028352916020019161045e565b820191905f5260205f20905b81548152906001019060200180831161044157829003601f168201915b505050505091509450945094509450509193509193565b5f60015f84846040516102e7929190610ad1565b5f546001600160a01b031633146104b357604051633b8d9d7560e21b815260040160405180910390fd5b5f8290036104d4576040516348bf27b560e11b815260040160405180910390fd5b5f83836040516104e5929190610ad1565b60408051918290039091205f818152600360205291909120549091501561052357838360405163029e8f5f60e21b8152600401610278929190610b08565b5f8181526003602052604090819020839055517f7a7bc7bc3d09b82179dc1b2c7cd66ef4f883cd82f275383e13da5382967d8242906102c590869086908690610b23565b5f80546001600160a01b0316331461059257604051633b8d9d7560e21b815260040160405180910390fd5b5f8590036105b3576040516348bf27b560e11b815260040160405180910390fd5b50600480546040805160a06020601f8a0181900402820181019092526080810188815292939290918291908a908a90819085018382808284375f92019190915250505090825250602080820188905260408051601f880183900483028101830182528781529201919087908790819084018382808284375f92018290525093855250505067ffffffffffffffff421660209283015283546001810185559381522081519192600402019081906106699082610bfd565b5060208201516001820155604082015160028201906106889082610bfd565b506060820151816003015f6101000a81548167ffffffffffffffff021916908367ffffffffffffffff1602179055505050807fd42afb7a632e62c31fbd38c20121da5dae43dbc01d3cb2058ed86b87442b7bf087878787876040516106f1959493929190610cbc565b60405180910390a295945050505050565b5f546001600160a01b0316331461072c57604051633b8d9d7560e21b815260040160405180910390fd5b5f82900361074d576040516348bf27b560e11b815260040160405180910390fd5b5f838360405161075e929190610ad1565b60408051918290039091205f818152600160205291909120549091501561079c57838360405163029e8f5f60e21b8152600401610278929190610b08565b5f8181526001602052604090819020839055517f9b230a50ed1d0adba34ee780e4f3755f71c7f6faa718ff48c33d061efef5c3a2906102c590869086908690610b23565b5f60025f84846040516102e7929190610ad1565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461083d57604051633b8d9d7560e21b815260040160405180910390fd5b5f546001600160a01b0316156108665760405163735ff91360e11b815260040160405180910390fd5b6001600160a01b03811661088d5760405163d92e233d60e01b815260040160405180910390fd5b5f80546001600160a01b0319166001600160a01b038316908117825560405190917f1a959919f51b535a24d49089e083ec7a34776a4ee866d0e974d15f61c8d88d9391a250565b5f5f83601f8401126108e4575f5ffd5b50813567ffffffffffffffff8111156108fb575f5ffd5b602083019150836020828501011115610912575f5ffd5b9250929050565b5f5f5f6040848603121561092b575f5ffd5b833567ffffffffffffffff811115610941575f5ffd5b61094d868287016108d4565b909790965060209590950135949350505050565b5f5f60208385031215610972575f5ffd5b823567ffffffffffffffff811115610988575f5ffd5b610994858286016108d4565b90969095509350505050565b5f602082840312156109b0575f5ffd5b5035919050565b5f81518084528060208401602086015e5f602082860101526020601f19601f83011685010191505092915050565b608081525f6109f760808301876109b7565b8560208401528281036040840152610a0f81866109b7565b91505067ffffffffffffffff8316606083015295945050505050565b5f5f5f5f5f60608688031215610a3f575f5ffd5b853567ffffffffffffffff811115610a55575f5ffd5b610a61888289016108d4565b90965094505060208601359250604086013567ffffffffffffffff811115610a87575f5ffd5b610a93888289016108d4565b969995985093965092949392505050565b5f60208284031215610ab4575f5ffd5b81356001600160a01b0381168114610aca575f5ffd5b9392505050565b818382375f9101908152919050565b81835281816020850137505f828201602090810191909152601f909101601f19169091010190565b602081525f610b1b602083018486610ae0565b949350505050565b604081525f610b36604083018587610ae0565b9050826020830152949350505050565b634e487b7160e01b5f52603260045260245ffd5b600181811c90821680610b6e57607f821691505b602082108103610b8c57634e487b7160e01b5f52602260045260245ffd5b50919050565b634e487b7160e01b5f52604160045260245ffd5b601f821115610bf85782821115610bf857805f5260205f20601f840160051c6020851015610bd157505f5b90810190601f840160051c035f5b81811015610bf4575f83820155600101610bdf565b5050505b505050565b815167ffffffffffffffff811115610c1757610c17610b92565b610c2b81610c258454610b5a565b84610ba6565b6020601f821160018114610c5d575f8315610c465750848201515b5f19600385901b1c1916600184901b178455610cb5565b5f84815260208120601f198516915b82811015610c8c5787850151825560209485019460019092019101610c6c565b5084821015610ca957868401515f19600387901b60f8161c191681555b505060018360011b0184555b5050505050565b606081525f610ccf606083018789610ae0565b8560208401528281036040840152610ce8818587610ae0565b9897505050505050505056fea2646970667358221220101b8eb888337bb4a32011c273bdb2e23dc6799c422ca715eab9557a68ddf00c64736f6c63430008270033"
+}

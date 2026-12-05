@@ -1,0 +1,230 @@
+import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { z } from 'zod'
+import { createApp } from '../src/app.ts'
+import { loadConfig } from '../src/config.ts'
+import { deriveToken } from '../src/package-identity/tokens.ts'
+// Danish's schemas, imported read-only. A mismatch here is a contract break that his UI would hit.
+import * as S from '../../src/services/api/schemas.ts'
+
+const config = loadConfig({ NODE_ENV: 'test' })
+let server: Server
+let base: string
+let state: ReturnType<typeof createApp>['state']
+const admin = { Authorization: `Bearer ${config.ADMIN_API_KEY}` }
+
+beforeAll(async () => {
+  const created = createApp(config)
+  state = created.state
+  await new Promise<void>((res) => {
+    server = created.app.listen(0, res)
+  })
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`
+})
+afterAll(() => new Promise((res) => server.close(res)))
+
+async function get<T extends z.ZodTypeAny>(schema: T, path: string): Promise<z.infer<T>> {
+  const r = await fetch(`${base}${path}`)
+  expect(r.status, path).toBe(200)
+  const parsed = schema.safeParse(await r.json())
+  if (!parsed.success) throw new Error(`${path}: ${parsed.error.issues[0].path.join('.')}: ${parsed.error.issues[0].message}`)
+  return parsed.data
+}
+
+describe('response shapes match the frontend contract', () => {
+  it('participants', async () => {
+    const page = await get(S.Page(S.Participant), '/participants?pageSize=100')
+    expect(page.total).toBe(24)
+    await get(S.Participant, '/participants/DIST-014')
+  })
+  it('batches, tests, lots, shipments', async () => {
+    expect((await get(S.Page(S.MilkBatch), '/batches')).total).toBe(3)
+    expect((await get(S.Page(S.QualityTest), '/quality-tests')).total).toBe(3)
+    expect((await get(S.Page(S.ProductionLot), '/lots')).total).toBe(2)
+    await get(S.ProductionLot, '/lots/MC-BLR-2026-001')
+    expect((await get(S.Page(S.Shipment), '/shipments')).total).toBe(11)
+  })
+  it('overview, investigations, agents, governance, activity', async () => {
+    const o = await get(S.Overview, '/intelligence/overview')
+    expect(o.metrics.suspiciousDuplicates).toBe(state.truth.copiedPackageIds.length)
+    const list = await get(S.Page(S.InvestigationSummary), '/investigations')
+    expect(list.total).toBe(1)
+    const c = await get(S.Investigation, `/investigations/${list.items[0].caseId}`)
+    expect(c.suspectedDistributorId).toBe('DIST-014')
+    expect((await get(S.Page(S.Agent), '/agents?pageSize=100')).total).toBe(4)
+    await get(S.GovernanceState, '/governance')
+    await get(S.Page(S.ActivityEvent), '/activity')
+    await get(S.Page(S.Complaint), '/complaints')
+  })
+  it('wallet lookup for an unknown address returns no roles', async () => {
+    const me = await get(S.Me, '/participants/by-address/0x000000000000000000000000000000000000dEaD')
+    expect(me.roles).toEqual([])
+  })
+})
+
+describe('consumer verification', () => {
+  const id = (n: number) => `MC-PKG-${String(n).padStart(6, '0')}`
+  const token = (n: number) => deriveToken(config.QR_TOKEN_SECRET, id(n))
+
+  it('verified package returns a Merkle proof the frontend scheme accepts', async () => {
+    const v = await get(S.Verification, `/packages/${id(100)}/verification?token=${token(100)}`)
+    expect(v.status).toBe('verified')
+    expect(v.proof?.scheme).toMatch(/^oz-standard-v1/)
+    expect(v.tests.length).toBeGreaterThan(0)
+    expect(v.journey.map((j) => j.stage)).toEqual(expect.arrayContaining(['farm', 'collection_centre', 'quality_testing', 'processing', 'packaging', 'distributor', 'retailer']))
+  })
+
+  it('a copied identity is reported suspicious with plain-language reasons', async () => {
+    const v = await get(S.Verification, `/packages/${id(3)}/verification?token=${token(3)}`)
+    expect(v.status).toBe('suspicious')
+    expect(v.duplicateAssessment?.distinctLocations).toBeGreaterThanOrEqual(2)
+    expect(v.statusReasons.length).toBeGreaterThan(0)
+  })
+
+  it('a repeat visit stays verified', async () => {
+    const v = await get(S.Verification, `/packages/${id(10)}/verification?token=${token(10)}`)
+    expect(v.status).toBe('verified')
+    expect(v.duplicateAssessment?.scanCount).toBe(1)
+  })
+
+  it('a wrong token is invalid and an unknown id is unknown', async () => {
+    expect((await get(S.Verification, `/packages/${id(100)}/verification?token=not-the-token`)).status).toBe('invalid')
+    expect((await get(S.Verification, `/packages/${id(999999)}/verification`)).status).toBe('unknown')
+  })
+
+  it('GET never records a scan; POST /scans does, and reopening does not escalate status', async () => {
+    const before = state.world.scans.length
+    await get(S.Verification, `/packages/${id(120)}/verification?token=${token(120)}`)
+    expect(state.world.scans.length).toBe(before)
+    const body = JSON.stringify({ packageId: id(120), sessionId: 'browser-session-0001', token: token(120), location: { lat: 12.93, lng: 77.62, accuracyM: 40 } })
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(`${base}/scans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+      expect(r.status).toBe(201)
+      expect(S.Verification.parse((await r.json()).verification).status).toBe('verified')
+    }
+    expect(state.world.scans.length).toBe(before + 3)
+  })
+
+  it('rejects malformed ids with 400', async () => {
+    const r = await fetch(`${base}/packages/not-an-id/verification`)
+    expect(r.status).toBe(400)
+    expect(typeof (await r.json()).message).toBe('string')
+  })
+})
+
+describe('complaints', () => {
+  const payload = (draft: string) => ({
+    packageId: 'MC-PKG-000003',
+    batchId: null,
+    category: 'duplicate_qr',
+    retailerName: 'Demo Retailer 0522',
+    purchaseLocation: 'HSR Layout, Bengaluru',
+    purchaseDate: '2026-12-05',
+    description: 'The QR on this pack was already used somewhere else in the city.',
+    approximateLocation: null,
+    clientDraftId: draft,
+  })
+
+  it('accepts multipart exactly like the frontend sends it, and is idempotent', async () => {
+    const send = () => {
+      const f = new FormData()
+      f.set('complaint', JSON.stringify(payload('draft-contract-1')))
+      f.set('photo', new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }), 'p.png')
+      return fetch(`${base}/complaints`, { method: 'POST', headers: { 'Idempotency-Key': 'draft-contract-1' }, body: f })
+    }
+    const before = state.world.complaints.length
+    const a = await send()
+    expect(a.status).toBe(201)
+    const first = S.Complaint.parse(await a.json())
+    const b = await send()
+    expect(b.status).toBe(200)
+    expect(S.Complaint.parse(await b.json()).id).toBe(first.id)
+    expect(state.world.complaints.length).toBe(before + 1)
+    expect(state.world.complaints.at(-1)!.attachments[0].sha256).toMatch(/^[0-9a-f]{64}$/)
+  })
+
+  it('rejects an invalid complaint with field-level issues', async () => {
+    const r = await fetch(`${base}/complaints`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...payload('draft-bad'), description: 'short' }) })
+    expect(r.status).toBe(400)
+    expect((await r.json()).issues[0].path).toBe('description')
+  })
+
+  it('never exposes complaint free text on the public endpoints', async () => {
+    const r = await fetch(`${base}/complaints`)
+    expect(JSON.stringify(await r.json())).not.toMatch(/already used somewhere else/)
+  })
+
+  it('full complaint detail needs an officer or admin key', async () => {
+    const id = state.world.complaints[0].id
+    expect((await fetch(`${base}/complaints/${id}/detail`)).status).toBe(401)
+    expect((await fetch(`${base}/complaints/${id}/detail`, { headers: { Authorization: 'Bearer wrong-key-value-1234' } })).status).toBe(403)
+    expect((await fetch(`${base}/complaints/${id}/detail`, { headers: admin })).status).toBe(200)
+  })
+})
+
+describe('authorisation', () => {
+  it('protects privileged endpoints', async () => {
+    for (const [method, path] of [['POST', '/simulation/reset'], ['POST', '/simulation/run'], ['POST', '/investigations/analyze'], ['POST', '/packages/generate']] as const) {
+      expect((await fetch(`${base}${path}`, { method })).status, path).toBe(401)
+    }
+  })
+
+  it('the processor key can generate QR links but cannot reset the simulation', async () => {
+    const proc = { Authorization: `Bearer ${config.PROCESSOR_API_KEY}`, 'content-type': 'application/json' }
+    const r = await fetch(`${base}/packages/generate`, { method: 'POST', headers: proc, body: JSON.stringify({ lotId: 'MC-BLR-2026-002' }) })
+    expect(r.status).toBe(200)
+    const body = await r.json()
+    expect(body.issued).toBe(120)
+    expect(body.items[0].qrLink).toMatch(/\/verify\/MC-PKG-\d{6}\?t=/)
+    expect((await fetch(`${base}/simulation/reset`, { method: 'POST', headers: proc })).status).toBe(403)
+  })
+})
+
+describe('QR images and revocation', () => {
+  const pid = 'MC-PKG-000190'
+  const officer = { Authorization: `Bearer ${config.OFFICER_API_KEY}`, 'content-type': 'application/json' }
+  const revoke = (headers: Record<string, string>, reason = 'Confirmed counterfeit sample seized at retailer') =>
+    fetch(`${base}/packages/${pid}/revoke`, { method: 'POST', headers, body: JSON.stringify({ reason }) })
+
+  it('serves a QR SVG to the processor only', async () => {
+    expect((await fetch(`${base}/packages/${pid}/qr`)).status).toBe(401)
+    const r = await fetch(`${base}/packages/${pid}/qr`, { headers: { Authorization: `Bearer ${config.PROCESSOR_API_KEY}` } })
+    expect(r.status).toBe(200)
+    expect(r.headers.get('content-type')).toMatch(/image\/svg\+xml/)
+    expect(r.headers.get('cache-control')).toBe('no-store')
+    expect(await r.text()).toMatch(/^<\?xml|<svg/)
+  })
+
+  it('requires officer or admin to revoke, and a real reason', async () => {
+    expect((await revoke({ 'content-type': 'application/json' })).status).toBe(401)
+    expect((await revoke({ Authorization: `Bearer ${config.PROCESSOR_API_KEY}`, 'content-type': 'application/json' })).status).toBe(403)
+    expect((await revoke(officer, 'too short')).status).toBe(400)
+  })
+
+  it('revokes one-way and verification reports it', async () => {
+    const token = deriveToken(config.QR_TOKEN_SECRET, pid)
+    expect((await get(S.Verification, `/packages/${pid}/verification?token=${token}`)).status).toBe('verified')
+    expect((await revoke(officer)).status).toBe(200)
+    const v = await get(S.Verification, `/packages/${pid}/verification?token=${token}`)
+    expect(v.status).toBe('revoked')
+    expect(v.statusReasons[0]).toMatch(/counterfeit/)
+    expect((await revoke(officer)).status).toBe(409)
+    expect((await fetch(`${base}/packages/MC-PKG-999999/revoke`, { method: 'POST', headers: officer, body: JSON.stringify({ reason: 'Does not exist at all' }) })).status).toBe(404)
+  })
+})
+
+describe('reset reproduces the same investigation', () => {
+  it('produces an identical case after reset', async () => {
+    const before = JSON.stringify(await (await fetch(`${base}/investigations/MC-CASE-2026-001`)).json())
+    expect((await fetch(`${base}/simulation/run`, { method: 'POST', headers: admin })).status).toBe(200)
+    const after = JSON.stringify(await (await fetch(`${base}/investigations/MC-CASE-2026-001`)).json())
+    // Complaints submitted during this test file legitimately add evidence; compare the planted core.
+    const a = JSON.parse(before)
+    const b = JSON.parse(after)
+    expect(b.suspectedDistributorId).toBe(a.suspectedDistributorId)
+    expect(b.batchIds).toEqual(a.batchIds)
+    expect(b.complaintCount).toBe(5)
+    expect(b.risk).toBe('high')
+  })
+})
