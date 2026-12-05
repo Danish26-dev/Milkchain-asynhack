@@ -378,6 +378,77 @@
       },
       "at": "2026-12-05T19:35:52.613Z",
       "link": "https://sepolia.etherscan.io/tx/0x58b0d21d8e2aabd6c5701f61c86abed7204de83e2edadef0ce7b81cab9aec6a7"
+    },
+    {
+      "step": "ENSv2 grant setText(agent-context) only to the investigator agent",
+      "kind": "transaction",
+      "hash": "0x89bdae1da6eee7dba1c4aab6504699d28852b744f1ae90d5426ef917c0ffd457",
+      "status": "success",
+      "block": 12277801,
+      "detail": {
+        "key": "agent-context",
+        "grantee": "0x12c64432613987dA1f095df19aF80865E893d4D9"
+      },
+      "at": "2026-12-05T19:37:39.525Z",
+      "link": "https://sepolia.etherscan.io/tx/0x89bdae1da6eee7dba1c4aab6504699d28852b744f1ae90d5426ef917c0ffd457"
+    },
+    {
+      "step": "FAILED ATTEMPT (not a permission rejection): investigator agent-context update ran out of gas with a fixed 300k limit; retried with a real estimate",
+      "kind": "transaction",
+      "hash": "0xe5241755554aff3f946a64c0eacda45416846dbdd5abeece20ca01d6ad6ba102",
+      "status": "reverted",
+      "block": 12277802,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "key": "agent-context",
+        "outcome": "out of gas, fixed gas limit too low for a ~700 byte value"
+      },
+      "at": "2026-12-05T19:37:54.244Z",
+      "link": "https://sepolia.etherscan.io/tx/0xe5241755554aff3f946a64c0eacda45416846dbdd5abeece20ca01d6ad6ba102"
+    },
+    {
+      "step": "ALLOWED: investigator updates its own agent-context",
+      "kind": "transaction",
+      "hash": "0x94e15c2d4acf20866186145aaa35e1840494808609345b53652f95694409ebd5",
+      "status": "success",
+      "block": 12277808,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "key": "agent-context",
+        "outcome": "allowed"
+      },
+      "at": "2026-12-05T19:39:14.559Z",
+      "link": "https://sepolia.etherscan.io/tx/0x94e15c2d4acf20866186145aaa35e1840494808609345b53652f95694409ebd5"
+    },
+    {
+      "step": "REJECTED: investigator tries to change description (not delegated)",
+      "kind": "transaction",
+      "hash": "0xefd14f500205d87b4b4e8c17679405ce6bfb8e3a766d6f8b4a852517f048a114",
+      "status": "reverted",
+      "block": 12277809,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "key": "description",
+        "outcome": "rejected",
+        "reason": "The contract function \"setText\" reverted with the following signature:"
+      },
+      "at": "2026-12-05T19:39:29.092Z",
+      "link": "https://sepolia.etherscan.io/tx/0xefd14f500205d87b4b4e8c17679405ce6bfb8e3a766d6f8b4a852517f048a114"
+    },
+    {
+      "step": "REJECTED: distributor agent tries to change agent-context (no role)",
+      "kind": "transaction",
+      "hash": "0x8424dd318883183b383db9e3df0416587f6024007768bc5b414cfd7783234443",
+      "status": "reverted",
+      "block": 12277810,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "key": "agent-context",
+        "outcome": "rejected",
+        "reason": "The contract function \"setText\" reverted with the following signature:"
+      },
+      "at": "2026-12-05T19:39:39.846Z",
+      "link": "https://sepolia.etherscan.io/tx/0x8424dd318883183b383db9e3df0416587f6024007768bc5b414cfd7783234443"
     }
   ]
 }
