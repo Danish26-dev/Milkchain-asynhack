@@ -66,6 +66,103 @@
       },
       "at": "2026-12-05T19:19:29.836Z",
       "link": "https://sepolia.etherscan.io/tx/0x29d53f68c833df4b664576a95acd7eb635fa682e8572303fd00534c7c41de653"
+    },
+    {
+      "step": "Mint MockUSDC for the ENS registration fee",
+      "kind": "transaction",
+      "hash": "0x1d2050cbfbbcc3f5beb6edb5a85b96396f317985e9f8c561b764dc4380e216dc",
+      "status": "success",
+      "block": 12277734,
+      "detail": {
+        "amount": "50 MockUSDC (testnet mock token)"
+      },
+      "at": "2026-12-05T19:22:50.295Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1d2050cbfbbcc3f5beb6edb5a85b96396f317985e9f8c561b764dc4380e216dc"
+    },
+    {
+      "step": "Deploy Permissioned Resolver proxy for the project owner",
+      "kind": "transaction",
+      "hash": "0xe11621bf85c78f2a4dfd63e5108d185721a39ca9ef14b72bf4edb7a2d764db19",
+      "status": "success",
+      "block": 12277735,
+      "at": "2026-12-05T19:23:34.490Z",
+      "link": "https://sepolia.etherscan.io/tx/0xe11621bf85c78f2a4dfd63e5108d185721a39ca9ef14b72bf4edb7a2d764db19"
+    },
+    {
+      "step": "Deploy Permissioned Resolver proxy for the project owner (address)",
+      "kind": "contract",
+      "address": "0x8C68556D5fce026472e38d1F672CCBf0A46c37D4",
+      "at": "2026-12-05T19:23:34.496Z",
+      "link": "https://sepolia.etherscan.io/address/0x8C68556D5fce026472e38d1F672CCBf0A46c37D4"
+    },
+    {
+      "step": "Deploy subname registry proxy for milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xcfc765851906fb602d55deef4484700572b33ae9d4eebac6f1a4d3dbbe98f4c5",
+      "status": "success",
+      "block": 12277738,
+      "at": "2026-12-05T19:23:40.238Z",
+      "link": "https://sepolia.etherscan.io/tx/0xcfc765851906fb602d55deef4484700572b33ae9d4eebac6f1a4d3dbbe98f4c5"
+    },
+    {
+      "step": "Deploy subname registry proxy for milkchain.eth (address)",
+      "kind": "contract",
+      "address": "0x4879DCccE05c6c09e07133F34044b2F066594e87",
+      "at": "2026-12-05T19:23:40.242Z",
+      "link": "https://sepolia.etherscan.io/address/0x4879DCccE05c6c09e07133F34044b2F066594e87"
+    },
+    {
+      "step": "ENS commit for milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x417a7031479314ab2c7be38e8ae344aef5cf9c282e99d45dd2ae5e3e0a9d75d0",
+      "status": "success",
+      "block": 12277739,
+      "at": "2026-12-05T19:23:50.131Z",
+      "link": "https://sepolia.etherscan.io/tx/0x417a7031479314ab2c7be38e8ae344aef5cf9c282e99d45dd2ae5e3e0a9d75d0"
+    },
+    {
+      "step": "Approve the ENS registrar to spend MockUSDC",
+      "kind": "transaction",
+      "hash": "0xebebfd723c3c3a284e063c699c157f2cb6362285959d1e2714919498b4ddb1c5",
+      "status": "success",
+      "block": 12277745,
+      "at": "2026-12-05T19:25:11.736Z",
+      "link": "https://sepolia.etherscan.io/tx/0xebebfd723c3c3a284e063c699c157f2cb6362285959d1e2714919498b4ddb1c5"
+    },
+    {
+      "step": "Register milkchain.eth on ENSv2 (Sepolia)",
+      "kind": "transaction",
+      "hash": "0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d",
+      "status": "success",
+      "block": 12277747,
+      "detail": {
+        "name": "milkchain.eth",
+        "owner": "0x34684de67245333c6b72F0828e172Ff7782cCF80",
+        "resolver": "0x8C68556D5fce026472e38d1F672CCBf0A46c37D4",
+        "subnameRegistry": "0x4879DCccE05c6c09e07133F34044b2F066594e87"
+      },
+      "at": "2026-12-05T19:25:30.014Z",
+      "link": "https://sepolia.etherscan.io/tx/0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d"
+    },
+    {
+      "step": "milkchain.eth resolver",
+      "kind": "contract",
+      "address": "0x8C68556D5fce026472e38d1F672CCBf0A46c37D4",
+      "detail": {
+        "role": "Permissioned Resolver proxy"
+      },
+      "at": "2026-12-05T19:25:30.018Z",
+      "link": "https://sepolia.etherscan.io/address/0x8C68556D5fce026472e38d1F672CCBf0A46c37D4"
+    },
+    {
+      "step": "milkchain.eth subname registry",
+      "kind": "contract",
+      "address": "0x4879DCccE05c6c09e07133F34044b2F066594e87",
+      "detail": {
+        "role": "UserRegistry proxy"
+      },
+      "at": "2026-12-05T19:25:30.021Z",
+      "link": "https://sepolia.etherscan.io/address/0x4879DCccE05c6c09e07133F34044b2F066594e87"
     }
   ]
 }
