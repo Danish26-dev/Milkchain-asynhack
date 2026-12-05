@@ -297,6 +297,40 @@ export const ActivityEvent = z.object({
   details: z.record(z.string(), z.string()).default({}),
 })
 
+export const LotCarton = z.object({
+  cartonId: z.string(),
+  lotId: z.string(),
+  packageIds: z.array(z.string()),
+  shipmentId: z.string().nullable(),
+  provenance: Provenance,
+})
+
+/** A consumer verification event submitted for duplicate-identity analysis. */
+export const ScanInput = z.object({
+  /** Pseudonymous per-device ID, so repeat visits from one phone are not counted as separate packages. */
+  deviceId: z.string().min(1),
+  location: GeoPoint,
+  at: iso,
+})
+
+/** Backend response to POST /scans (docs/API.md). */
+export const ScanRecorded = z.object({ scanId: z.string(), recordedAt: iso, verification: Verification })
+
+export const ScanAssessment = z.object({
+  packageId: z.string(),
+  scanId: z.string(),
+  kind: z.enum(['first_scan', 'repeat_visit', 'separate_package']),
+  assessment: z.enum(['normal', 'watch', 'suspicious']),
+  title: z.string(),
+  explanation: z.string(),
+  distinctDevices: z.number().int(),
+  scans: z.array(ScanEvent.extend({ deviceId: z.string() })),
+  comparison: z
+    .object({ fromArea: z.string(), toArea: z.string(), distanceKm: z.number(), minutesApart: z.number(), impliedSpeedKmh: z.number() })
+    .nullable(),
+  provenance: Provenance,
+})
+
 export const Page = <T extends z.ZodTypeAny>(item: T) =>
   z.object({ items: z.array(item), page: z.number().int(), pageSize: z.number().int(), total: z.number().int() })
 
@@ -352,4 +386,7 @@ export type GovernanceState = z.infer<typeof GovernanceState>
 export type ActivityEvent = z.infer<typeof ActivityEvent>
 export type Overview = z.infer<typeof Overview>
 export type Me = z.infer<typeof Me>
+export type LotCarton = z.infer<typeof LotCarton>
+export type ScanInput = z.infer<typeof ScanInput>
+export type ScanAssessment = z.infer<typeof ScanAssessment>
 export type PageOf<T> = { items: T[]; page: number; pageSize: number; total: number }

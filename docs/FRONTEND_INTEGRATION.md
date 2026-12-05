@@ -58,6 +58,8 @@ All paths are relative to `VITE_API_BASE_URL`. Field-level shapes are the Zod sc
 | 15 | `GET /agents?pageSize=100` | Agent directory, agent network | — | `Page<Agent>` | Proposed |
 | 16 | `GET /governance` | Governance | — | `GovernanceState` | Proposed |
 | 17 | `GET /activity?type=&provenance=` | Activity explorer, dashboards | pagination | `Page<ActivityEvent>` | Proposed |
+| 18 | `GET /lots/:lotId/cartons?aroundPackageId=` | Production batch page (cartons and package identities) | pagination; `aroundPackageId` starts at that package's carton | `Page<LotCarton>` | Proposed |
+| 19 | `POST /scans` | Counterfeit simulation; future consumer scan reporting | JSON `{ packageId, sessionId, token?, location?, source }` (see `docs/API.md`) | `{ scanId, recordedAt, verification }`, mapped by the HTTP adapter onto `ScanAssessment` | Implemented by backend |
 
 ### Write actions waiting for endpoints
 
@@ -74,6 +76,14 @@ These appear in the dashboards as disabled buttons that name the endpoint. They 
 | Report suspicious stock | `POST /retail-reports` | Retailer |
 
 These require authentication of the participant (see §5).
+
+### Duplicate-identity analysis (endpoint 19)
+
+The backend owns detection (`backend/src/detection/duplicates.ts`, rules in `docs/API.md`): scans are grouped by the anonymous device `sessionId`, so one device re-opening a package is a repeat visit, and a package is `suspicious` when separate devices verify it more than 5 km apart.
+
+The HTTP adapter sends the frontend `ScanInput.deviceId` as `sessionId` and maps `verification.duplicateAssessment` onto `ScanAssessment`. The backend response does not include per-scan history or a distance comparison, so in live mode `scans` is empty and `comparison` is `null`; `kind` is `separate_package` when more than one device is counted, otherwise `first_scan`.
+
+The demo adapter (`src/services/api/demo/scanAnalysis.ts`) mirrors the backend's 5 km rule for the labelled simulation and also reports the distance, minutes between scans and implied speed for display. `deviceId` is a pseudonymous per-installation ID; no personal data is sent.
 
 ### Key response notes
 

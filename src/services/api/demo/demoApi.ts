@@ -4,6 +4,7 @@ import { demoComplaintStore } from '../../db'
 import type { Complaint, JourneyEvent, PageOf, Verification } from '../schemas'
 import { ApiError, type MilkChainApi, type PageQuery } from '../types'
 import { demoProof } from './merkleTree'
+import { assessScans, type DemoScan } from './scanAnalysis'
 import { byId, PARTICIPANTS, RETAILERS_BY_DISTRIBUTOR } from './participants'
 import { ACTIVITY, AGENTS, BATCHES, CLONED, COMPLAINTS, GOVERNANCE, INVESTIGATIONS, LOTS, OVERVIEW, REVOKED, SHIPMENTS, TESTS } from './records'
 
@@ -21,6 +22,10 @@ function page<T>(items: T[], q: PageQuery = {}): PageOf<T> {
   return { items: items.slice((pageNo - 1) * pageSize, pageNo * pageSize), page: pageNo, pageSize, total: items.length }
 }
 
+const PER_CARTON = 24
+/** Simulated scans recorded by the counterfeit simulation, kept in memory only. */
+const simulatedScans = new Map<string, DemoScan[]>()
+
 const pkgNum = (id: string) => Number(id.slice(7))
 const pkgId = (n: number) => `MC-PKG-${String(n).padStart(6, '0')}`
 const lotFor = (n: number) => LOTS.find((l) => n >= l.first && n < l.first + l.packageCount)
@@ -35,7 +40,7 @@ function buildVerification(packageId: string): Verification {
   if (!lot) return { ...base, status: 'unknown', statusReasons: ['No Milk Chain package with this identity has been issued.'] }
 
   const offset = n - lot.first
-  const carton = Math.floor(offset / 24) + Math.ceil(lot.first / 24)
+  const carton = Math.floor(offset / PER_CARTON) + Math.ceil(lot.first / PER_CARTON)
   const cartonId = `MC-CTN-${String(carton).padStart(6, '0')}`
   const distributorId = CLONED[packageId] ? 'DIST-009' : lot.distributors[carton % lot.distributors.length]
   const outlets = RETAILERS_BY_DISTRIBUTOR[distributorId]
@@ -152,6 +157,45 @@ export const demoApi: MilkChainApi = {
     return delay(stripLot(l))
   },
   listShipments: async (q) => delay(page(SHIPMENTS.filter((s) => (!q.participantId || s.fromId === q.participantId || s.toId === q.participantId) && (!q.status || s.status === q.status)), q)),
+
+  async listLotCartons(lotId, q) {
+    const lot = LOTS.find((l) => l.id === lotId)
+    if (!lot) throw new ApiError('not_found', 'Lot not found.')
+    const firstCarton = Math.ceil(lot.first / PER_CARTON)
+    const cartons = Math.ceil(lot.packageCount / PER_CARTON)
+    const pageSize = q.pageSize ?? 3
+    let start = ((q.page ?? 1) - 1) * pageSize
+    if (q.aroundPackageId && PACKAGE_ID_RE.test(q.aroundPackageId)) {
+      const off = pkgNum(q.aroundPackageId) - lot.first
+      if (off >= 0 && off < lot.packageCount) start = Math.floor(off / PER_CARTON)
+    }
+    const items = Array.from({ length: Math.max(0, Math.min(pageSize, cartons - start)) }, (_, i) => {
+      const idx = start + i
+      const cartonId = `MC-CTN-${String(firstCarton + idx).padStart(6, '0')}`
+      const from = lot.first + idx * PER_CARTON
+      const to = Math.min(lot.first + lot.packageCount, from + PER_CARTON)
+      return {
+        cartonId,
+        lotId,
+        packageIds: Array.from({ length: to - from }, (_, k) => pkgId(from + k)),
+        shipmentId: SHIPMENTS.find((s) => s.cartonIds.includes(cartonId))?.id ?? null,
+        provenance: 'demo' as const,
+      }
+    })
+    return delay({ items, page: Math.floor(start / pageSize) + 1, pageSize, total: cartons })
+  },
+
+  async recordScan(packageId, scan) {
+    const list = simulatedScans.get(packageId) ?? []
+    const s: DemoScan = { id: `SIM-SCN-${list.length + 1}`, packageId, deviceId: scan.deviceId, location: scan.location, at: scan.at, onRecordedRoute: false }
+    const next = [...list, s]
+    simulatedScans.set(packageId, next)
+    return delay(assessScans(packageId, next), 500)
+  },
+
+  async resetDemo() {
+    simulatedScans.clear()
+  },
 
   getOverview: async () => delay(OVERVIEW),
   listInvestigations: async (q) => delay(page(INVESTIGATIONS.filter((i) => (!q.risk || i.risk === q.risk) && (!q.status || i.status === q.status)), q)),

@@ -5,7 +5,9 @@ import type { MilkChainApi } from './api/types'
 type Args<K extends keyof MilkChainApi> = MilkChainApi[K] extends (...a: infer A) => unknown ? A : never
 
 /** Query keys are the method name plus its arguments, so caching follows the API surface. */
-function useApi<K extends Exclude<keyof MilkChainApi, 'kind'>>(method: K, args: Args<K>, opts: { enabled?: boolean; staleTime?: number } = {}) {
+type QueryMethod = Exclude<keyof MilkChainApi, 'kind' | 'resetDemo' | 'submitComplaint' | 'recordScan'>
+
+function useApi<K extends QueryMethod>(method: K, args: Args<K>, opts: { enabled?: boolean; staleTime?: number } = {}) {
   return useQuery({
     queryKey: [method, ...args],
     queryFn: () => (api[method] as (...a: unknown[]) => Promise<Awaited<ReturnType<MilkChainApi[K]>>>)(...(args as unknown[])),
@@ -30,4 +32,6 @@ export const useInvestigations = (q: Args<'listInvestigations'>[0] = {}) => useA
 export const useInvestigation = (caseId: string | undefined) => useApi('getInvestigation', [caseId ?? ''], { enabled: !!caseId })
 export const useAgents = () => useApi('listAgents', [], { staleTime: 5 * 60_000 })
 export const useGovernance = () => useApi('getGovernance', [])
+export const useLotCartons = (lotId: string | undefined, q: Args<'listLotCartons'>[1] = {}) => useApi('listLotCartons', [lotId ?? '', q], { enabled: !!lotId })
+export const useLot = (id: string | undefined) => useApi('getLot', [id ?? ''], { enabled: !!id })
 export const useActivity = (q: Args<'listActivity'>[0] = {}) => useApi('listActivity', [q])

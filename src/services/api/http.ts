@@ -79,6 +79,27 @@ export const httpApi: MilkChainApi = {
   listLots: (q) => get(S.Page(S.ProductionLot), '/lots', q),
   getLot: (id) => get(S.ProductionLot, `/lots/${encodeURIComponent(id)}`),
   listShipments: (q) => get(S.Page(S.Shipment), '/shipments', q),
+  listLotCartons: (id, q) => get(S.Page(S.LotCarton), `/lots/${encodeURIComponent(id)}/cartons`, q),
+  // Backend contract: POST /scans (docs/API.md). The backend returns the refreshed verification,
+  // whose duplicateAssessment counts devices, so it is mapped onto the frontend's ScanAssessment.
+  recordScan: async (id, scan) => {
+    const body = { packageId: id, sessionId: scan.deviceId, location: { lat: scan.location.lat, lng: scan.location.lng }, source: 'consumer' }
+    const r = await request(S.ScanRecorded, '/scans', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })
+    const d = r.verification.duplicateAssessment
+    const devices = d?.scanCount ?? 1
+    return S.ScanAssessment.parse({
+      packageId: r.verification.packageId,
+      scanId: r.scanId,
+      kind: devices > 1 ? 'separate_package' : 'first_scan',
+      assessment: d?.assessment ?? 'normal',
+      title: d?.assessment === 'suspicious' ? 'Potential duplicate package identity' : devices > 1 ? 'Verified by more than one device' : 'Verified by one device',
+      explanation: d?.explanation ?? 'No duplicate activity is recorded for this identity.',
+      distinctDevices: devices,
+      scans: [],
+      comparison: null,
+      provenance: r.verification.provenance,
+    })
+  },
 
   getOverview: () => get(S.Overview, '/intelligence/overview'),
   listInvestigations: (q) => get(S.Page(S.InvestigationSummary), '/investigations', q),

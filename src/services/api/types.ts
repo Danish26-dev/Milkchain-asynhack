@@ -4,6 +4,9 @@ import type {
   Complaint,
   GovernanceState,
   Investigation,
+  LotCarton,
+  ScanAssessment,
+  ScanInput,
   InvestigationSummary,
   Me,
   MilkBatch,
@@ -47,6 +50,11 @@ export interface MilkChainApi {
   listLots(q: PageQuery & { processorId?: string }): Promise<PageOf<ProductionLot>>
   getLot(id: string): Promise<ProductionLot>
   listShipments(q: PageQuery & { participantId?: string; status?: Shipment['status'] }): Promise<PageOf<Shipment>>
+  /** Cartons of a production lot with their package identities. `aroundPackageId` starts the page at that package's carton. */
+  listLotCartons(lotId: string, q: PageQuery & { aroundPackageId?: string }): Promise<PageOf<LotCarton>>
+
+  /** Submits a verification event and returns the duplicate-identity assessment for the package. */
+  recordScan(packageId: string, scan: ScanInput): Promise<ScanAssessment>
 
   getOverview(): Promise<Overview>
   listInvestigations(q: PageQuery & { risk?: InvestigationSummary['risk']; status?: InvestigationSummary['status'] }): Promise<PageOf<InvestigationSummary>>
@@ -55,6 +63,9 @@ export interface MilkChainApi {
   listAgents(): Promise<Agent[]>
   getGovernance(): Promise<GovernanceState>
   listActivity(q: PageQuery & { type?: ActivityEvent['type']; provenance?: ActivityEvent['provenance'] }): Promise<PageOf<ActivityEvent>>
+
+  /** Demo adapter only: forget simulated scans so the walkthrough can be replayed. */
+  resetDemo?(): Promise<void>
 }
 
 export type ApiErrorKind = 'config' | 'network' | 'http' | 'not_found' | 'contract' | 'timeout'

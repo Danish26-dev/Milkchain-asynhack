@@ -74,7 +74,7 @@ export const LOTS: (ProductionLot & { first: number; sizeMl: number; distributor
     productName: 'Double Toned Milk',
     sizeMl: 1000,
     packageCount: 6000,
-    cartonCount: 500,
+    cartonCount: 250,
     producedAt: '2026-12-04T12:05:00+05:30',
     merkleRoot: null,
     commitment: null,
