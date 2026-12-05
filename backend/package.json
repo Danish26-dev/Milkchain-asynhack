@@ -14,7 +14,10 @@
     "test": "vitest run",
     "compile:registry": "node scripts/compile-registry.mjs",
     "fund:wallets": "node --env-file=.env --import tsx src/integrations/fund-wallets.ts",
-    "ens:register": "node --env-file=.env --import tsx src/integrations/ens/register-name.ts"
+    "ens:register": "node --env-file=.env --import tsx src/integrations/ens/register-name.ts",
+    "ens:verify": "node --env-file=.env --import tsx src/integrations/ens/verify-name.ts",
+    "ens:agents": "node --env-file=.env --import tsx src/integrations/ens/setup-agents.ts",
+    "ens:check": "node --env-file=.env --import tsx src/integrations/ens/check-resolution.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "^2.0.0",
