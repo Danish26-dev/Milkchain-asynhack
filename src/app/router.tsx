@@ -24,5 +24,25 @@ export const router = createBrowserRouter([
     ],
   },
 
+  {
+    // supply-chain and authority dApp: wallet providers load here only
+    path: '/app',
+    lazy: page(() => import('../features/app/AppLayout')),
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: null },
+      { path: 'dashboard', lazy: page(() => import('../features/app/DashboardPage')) },
+      { path: 'network', lazy: page(() => import('../features/app/NetworkPage')) },
+      { path: 'participants', lazy: page(() => import('../features/app/ParticipantsPage')) },
+      { path: 'batches', lazy: page(() => import('../features/app/BatchesPage')) },
+      { path: 'lots', lazy: page(() => import('../features/app/LotsPage')) },
+      { path: 'packages', lazy: page(() => import('../features/app/PackagesPage')) },
+      { path: 'shipments', lazy: page(() => import('../features/app/ShipmentsPage')) },
+      { path: 'inventory', lazy: page(() => import('../features/app/InventoryPage')) },
+      { path: 'retailers', lazy: page(() => import('../features/app/RetailersPage')) },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+
   { path: '*', element: <NotFound /> },
 ])

@@ -1,0 +1,38 @@
+.smap {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--mc-beige-200);
+}
+
+.smap__map {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-body);
+}
+
+.smap .leaflet-tile-pane {
+  filter: grayscale(0.85) contrast(0.9) brightness(1.05);
+}
+
+.smap__sim {
+  position: absolute;
+  left: var(--sp-3);
+  top: var(--sp-3);
+  z-index: 500;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--mc-navy);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--mc-navy);
+  pointer-events: none;
+}
+
+.smap .leaflet-container:focus-visible {
+  outline: 3px solid var(--focus);
+}
