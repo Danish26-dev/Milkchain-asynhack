@@ -7,6 +7,7 @@ import { fmtDateTime, titleCase } from '../../lib/format'
 import type { Investigation } from '../../services/api/schemas'
 import { useComplaints, useGovernance, useInvestigation } from '../../services/queries'
 import { RiskBadge, StatusBadge, useParticipantIndex } from './common'
+import { SignalCorrelation } from './SignalCorrelation'
 
 export default function InvestigationDetailPage() {
   const { caseId = '' } = useParams()
@@ -26,9 +27,10 @@ export default function InvestigationDetailPage() {
   return <CaseView c={q.data} />
 }
 
-function Section({ n, title, children, flush, actions }: { n: number; title: string; children: React.ReactNode; flush?: boolean; actions?: React.ReactNode }) {
+function Section({ n, title, children, flush, actions, mooTarget }: { n: number; title: string; children: React.ReactNode; flush?: boolean; actions?: React.ReactNode; mooTarget?: string }) {
   return (
     <Card
+      mooTarget={mooTarget}
       flush={flush}
       title={
         <span>
@@ -81,8 +83,10 @@ function CaseView({ c }: { c: Investigation }) {
       />
       <Notice tone="info">The Master Investigation Agent provides leads and recommendations. It does not declare any business guilty or order enforcement. Only authorised officers can approve actions.</Notice>
 
+      <SignalCorrelation c={c} />
+
       <div className="case-grid">
-        <Section n={1} title="Investigation summary">
+        <Section n={1} title="Investigation summary" mooTarget="investigation-report">
           <p style={{ marginBottom: 'var(--sp-4)' }}>{c.summary}</p>
           <KV
             items={[
@@ -111,7 +115,7 @@ function CaseView({ c }: { c: Investigation }) {
         </Section>
       </div>
 
-      <Section n={7} title="Geographical map">
+      <Section n={7} title="Geographical map" mooTarget="investigation-map">
         {markers.length ? (
           <>
             <SupplyMap markers={markers} lines={lines} label={`Map for ${c.caseId}: recorded custody in blue, off-route scans in red`} height={420} />
@@ -222,7 +226,7 @@ function CaseView({ c }: { c: Investigation }) {
         </Section>
       </div>
 
-      <Section n={10} title="Recommended actions" actions={<Badge tone="navy">Agent recommendations</Badge>}>
+      <Section n={10} title="Recommended actions" actions={<Badge tone="navy">Agent recommendations</Badge>} mooTarget="investigation-recommendations">
         <ul className="recs">
           {c.recommendations.map((r) => {
             const p = proposals.find((x) => x.id === r.proposalId)

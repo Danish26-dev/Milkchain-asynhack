@@ -4,9 +4,9 @@ import { ApiError } from '../../services/api/types'
 import { IconAlert, IconCheck, IconClose, IconCopy } from '../Icons'
 import './ui.css'
 
-export function Card({ title, sub, actions, children, flush, muted, className = '', as: As = 'section' }: { title?: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode; flush?: boolean; muted?: boolean; className?: string; as?: 'section' | 'div' | 'article' }) {
+export function Card({ title, sub, actions, children, flush, muted, className = '', as: As = 'section', mooTarget }: { title?: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode; flush?: boolean; muted?: boolean; className?: string; as?: 'section' | 'div' | 'article'; mooTarget?: string }) {
   return (
-    <As className={`card ${flush ? 'card--flush' : ''} ${muted ? 'card--muted' : ''} ${className}`}>
+    <As className={`card ${flush ? 'card--flush' : ''} ${muted ? 'card--muted' : ''} ${className}`} data-moo-target={mooTarget}>
       {(title || actions) && (
         <header className="card__head">
           <div>

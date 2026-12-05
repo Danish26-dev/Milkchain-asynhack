@@ -39,6 +39,7 @@ export const router = createBrowserRouter([
       { path: 'network', lazy: page(() => import('../features/app/NetworkPage')) },
       { path: 'participants', lazy: page(() => import('../features/app/ParticipantsPage')) },
       { path: 'batches', lazy: page(() => import('../features/app/BatchesPage')) },
+      { path: 'batches/:batchId', lazy: page(() => import('../features/app/BatchDetailPage')) },
       { path: 'lots', lazy: page(() => import('../features/app/LotsPage')) },
       { path: 'packages', lazy: page(() => import('../features/app/PackagesPage')) },
       { path: 'shipments', lazy: page(() => import('../features/app/ShipmentsPage')) },

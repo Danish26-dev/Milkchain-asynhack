@@ -58,7 +58,7 @@ function AgentCard({ a, onInspect }: { a: Agent; onInspect: () => void }) {
   const st = ensState(ens, a.account)
   const mcp = ens.data?.texts['com.milkchain.mcp'] ?? a.mcpEndpoint
   return (
-    <article className="card agent-card">
+    <article className="card agent-card" data-moo-target={`agent-${a.ensName.split('.')[0]}`}>
       <header className="agent-card__head">
         <div>
           <h2 className="agent-card__name mono">{a.ensName}</h2>

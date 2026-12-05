@@ -11,6 +11,7 @@ import { normalisePackageId } from '../../lib/qrPayload'
 import type { ComplaintCategory } from '../../services/api/schemas'
 import { drafts, type ComplaintDraft } from '../../services/db'
 import { useVerification } from '../../services/queries'
+import { emitGuide, onGuideCommand } from '../guide/events'
 import { STATE_LABEL, submitDraft } from './draftSync'
 import './NewComplaintPage.css'
 
@@ -98,6 +99,25 @@ export default function NewComplaintPage() {
     return () => clearTimeout(t)
   }, [d])
 
+  // guide command: fill a realistic sample so the judge only needs to review and submit
+  useEffect(
+    () =>
+      onGuideCommand('fill-complaint', () =>
+        setD((cur) =>
+          cur && cur.state !== 'submitted'
+            ? {
+                ...cur,
+                category: cur.category || 'suspicious_quality',
+                retailerName: cur.retailerName || 'Demo Retailer 0231',
+                purchaseLocation: cur.purchaseLocation || 'Malleshwaram, Bengaluru',
+                description: cur.description.trim().length >= 20 ? cur.description : 'The pouch seal looked re-glued and the milk smelled sour on opening, a day before its best-before date.',
+              }
+            : cur,
+        ),
+      ),
+    [],
+  )
+
   if (!d) return <Skeleton h={480} r={20} />
 
   const set = <K extends keyof ComplaintDraft>(k: K, value: ComplaintDraft[K]) => {
@@ -149,6 +169,7 @@ export default function NewComplaintPage() {
     const result = await submitDraft(d)
     setD(result)
     if (result.state === 'submitted' && result.complaintId) {
+      emitGuide('complaint-submitted', { complaintId: result.complaintId, reference: result.reference })
       toast.success(isDemo ? 'Demo report saved on this device.' : 'Report submitted to Milk Chain.')
       navigate(`/consumer/complaints/${result.complaintId}`, { replace: true })
     } else if (result.state === 'queued') {
@@ -194,8 +215,8 @@ export default function NewComplaintPage() {
       {d.state === 'failed' && d.error && <Notice tone="danger">Submission failed: {d.error}. Your draft is kept. Fix the issue or try again.</Notice>}
       {isDemo && <Notice tone="info">Demo mode: the report is stored only in this browser. Nothing is sent to a server.</Notice>}
 
-      <form ref={form} className="nc" onSubmit={submit} noValidate>
-        <section className="card" aria-labelledby={`${id}-prod`}>
+      <form ref={form} className="nc" onSubmit={submit} noValidate data-moo-target="complaint-form">
+        <section className="card" aria-labelledby={`${id}-prod`} data-moo-target="complaint-prefill">
           <h2 id={`${id}-prod`} className="card__title">
             Product
           </h2>

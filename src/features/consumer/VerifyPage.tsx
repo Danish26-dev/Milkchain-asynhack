@@ -16,6 +16,8 @@ import type { QualityTest, Verification } from '../../services/api/schemas'
 import { scans } from '../../services/db'
 import { useVerification } from '../../services/queries'
 import { STATUS } from './status'
+import { isDemo } from '../../config/env'
+import { CounterfeitLab } from './CounterfeitLab'
 import './VerifyPage.css'
 
 export default function VerifyPage() {
@@ -47,7 +49,7 @@ function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
 
   return (
     <>
-      <motion.section className={`vr-status vr-status--${s.level}`} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, ease: ease.out }} aria-labelledby="vr-title" role="status">
+      <motion.section data-moo-target="verification-status" className={`vr-status vr-status--${s.level}`} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, ease: ease.out }} aria-labelledby="vr-title" role="status">
         <span className="vr-status__icon" aria-hidden="true">
           <StatusIcon width={28} height={28} strokeWidth={2.4} />
         </span>
@@ -68,7 +70,7 @@ function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
       </p>
 
       {v.product && (
-        <section className="card" aria-labelledby="vr-product">
+        <section className="card" aria-labelledby="vr-product" data-moo-target="package-identity">
           <h2 id="vr-product" className="card__title">
             {v.product.name} — {size(v.product.sizeMl)}
           </h2>
@@ -95,7 +97,7 @@ function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
       </div>
 
       {v.journey.length > 0 && (
-        <section className="card" aria-labelledby="vr-journey">
+        <section className="card" aria-labelledby="vr-journey" data-moo-target="journey-timeline">
           <h2 id="vr-journey" className="card__title">
             Recorded journey
           </h2>
@@ -107,6 +109,8 @@ function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
       )}
 
       {v.tests.length > 0 && <TestEvidence tests={v.tests} />}
+
+      {isDemo && (v.status === 'verified' || v.status === 'suspicious') && <CounterfeitLab packageId={v.packageId} />}
 
       <section className="card" aria-labelledby="vr-checks">
         <h2 id="vr-checks" className="card__title">
@@ -132,7 +136,7 @@ function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
 
 function TestEvidence({ tests }: { tests: QualityTest[] }) {
   return (
-    <section className="card" aria-labelledby="vr-tests">
+    <section className="card" aria-labelledby="vr-tests" data-moo-target="test-evidence">
       <h2 id="vr-tests" className="card__title">
         Recorded testing evidence
       </h2>

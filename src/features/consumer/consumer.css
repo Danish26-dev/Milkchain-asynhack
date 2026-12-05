@@ -244,3 +244,17 @@ a.cx-item:hover {
 .cx-actions .btn {
   width: 100%;
 }
+
+.cx-recorded {
+  display: inline-block;
+  margin-bottom: var(--sp-3);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e3f3ea;
+  color: #0f6b47;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

@@ -50,7 +50,10 @@ export default function ComplaintDetailPage() {
   const cat = CATEGORIES.find((x) => x.value === c.category)?.label ?? titleCase(c.category)
   return (
     <>
-      <header>
+      <header data-moo-target="complaint-recorded">
+        <p className="cx-recorded" role="status">
+          Complaint recorded
+        </p>
         <p className="cx-section-title" style={{ marginBottom: 4 }}>
           Report reference
         </p>

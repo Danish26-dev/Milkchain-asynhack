@@ -92,7 +92,7 @@ export default function GovernancePage() {
       {g.proposals.length ? (
         <div className="stack">
           {[...by('pending'), ...g.proposals.filter((p) => p.status !== 'pending')].map((p) => (
-            <ProposalCard key={p.id} p={p} name={idx.name} />
+            <ProposalCard key={p.id} p={p} name={idx.name} spotlight={p.id === g.proposals.find((x) => x.status === 'pending')?.id} />
           ))}
         </div>
       ) : (
@@ -105,7 +105,7 @@ export default function GovernancePage() {
       <p className="small muted" style={{ marginBottom: 'var(--sp-3)' }}>
         The allowed and rejected operations below are reported by the backend. Where a transaction hash exists, its outcome is re-read from {appChain.name} here instead of being taken on trust.
       </p>
-      <Card flush>
+      <Card flush mooTarget="governance-results">
         <DataTable
           caption="Governed account execution results"
           rows={g.executions}
@@ -145,7 +145,7 @@ function ChainCheck({ chainRef }: { chainRef: ChainRef }) {
   )
 }
 
-function ProposalCard({ p, name }: { p: GovernanceProposal; name: (id: string) => string }) {
+function ProposalCard({ p, name, spotlight }: { p: GovernanceProposal; name: (id: string) => string; spotlight?: boolean }) {
   const s = useSession()
   const qc = useQueryClient()
   const [confirm, setConfirm] = useState<'approve' | 'reject' | null>(null)
@@ -171,7 +171,7 @@ function ProposalCard({ p, name }: { p: GovernanceProposal; name: (id: string) =
   }
 
   return (
-    <article className={`card proposal proposal--${p.status}`}>
+    <article className={`card proposal proposal--${p.status}`} data-moo-target={spotlight ? 'governance-proposal' : undefined}>
       <header className="proposal__head">
         <div>
           <p className="mono small muted">

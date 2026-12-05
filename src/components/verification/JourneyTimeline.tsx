@@ -6,6 +6,7 @@ import type { JourneyEvent, JourneyStage } from '../../services/api/schemas'
 import { IconChevron } from '../Icons'
 import { ProvenanceTag, TransactionLink } from '../proof/Proof'
 import { KV } from '../ui'
+import { emitGuide } from '../../features/guide/events'
 import './JourneyTimeline.css'
 
 export const STAGE_ORDER: JourneyStage[] = ['farm', 'collection_centre', 'quality_testing', 'processing', 'packaging', 'distributor', 'retailer', 'consumer']
@@ -49,7 +50,10 @@ export function JourneyTimeline({ events, scannedAt, warnFrom }: Props) {
           >
             <span className="jt__dot" aria-hidden="true" />
             {ev ? (
-              <button className="jt__head" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : stage)}>
+              <button className="jt__head" aria-expanded={isOpen} aria-controls={panel} onClick={() => {
+                  setOpen(isOpen ? null : stage)
+                  if (!isOpen) emitGuide('journey-stage-expanded', { stage })
+                }}>
                 <span className="jt__text">
                   <span className="jt__stage">{STAGE_LABEL[stage]}</span>
                   <span className="jt__who">{ev.participant.name}</span>

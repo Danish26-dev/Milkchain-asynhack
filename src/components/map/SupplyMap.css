@@ -1,5 +1,8 @@
 .smap {
   position: relative;
+  /* keep Leaflet's internal z-indexes (400-1000) from escaping above app overlays */
+  isolation: isolate;
+  z-index: 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--line);

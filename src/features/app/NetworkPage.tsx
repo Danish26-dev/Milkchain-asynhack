@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ROLE_COLOR, SupplyMap, type MapLine, type MapMarker, type MapZone } from '../../components/map/SupplyMap'
 import { ProvenanceTag } from '../../components/proof/Proof'
 import { Badge, Card, Drawer, ErrorState, KV, LoadingBlock, PageHeader } from '../../components/ui'
 import { fmtDateTime, fmtNum, ROLE_LABEL, shortHex } from '../../lib/format'
 import type { Participant, RiskLevel, Role } from '../../services/api/schemas'
-import { useActivity, useInvestigations, useParticipants, useShipments } from '../../services/queries'
+import { useActivity, useInvestigations, useParticipants, useShipments, useVerification } from '../../services/queries'
+import { emitGuide } from '../guide/events'
 import { RiskBadge, SimulatedNote, StatusBadge } from './common'
 
 const ROLES: Role[] = ['farmer', 'collection_centre', 'processor', 'distributor', 'retailer']
@@ -19,10 +20,24 @@ export default function NetworkPage() {
   const [area, setArea] = useState('')
   const [batch, setBatch] = useState('')
   const [shipment, setShipment] = useState('')
-  const [selected, setSelected] = useState<string | null>(null)
-
+  const [selected, setSelectedRaw] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const trace = params.get('trace')
+  const traced = useVerification(trace ?? undefined)
   const list = useMemo(() => parts.data?.items ?? [], [parts.data])
   const byId = useMemo(() => new Map(list.map((p) => [p.id, p])), [list])
+
+  const setSelected = (id: string | null) => {
+    setSelectedRaw(id)
+    const p = id ? byId.get(id) : null
+    if (p) emitGuide(p.role === 'processor' ? 'processor-selected' : 'participant-selected', { id: p.id, role: p.role })
+  }
+
+  // the traced package's recorded route: farm → collection centre → processor → distributor → retailer
+  const trail = useMemo(() => {
+    const ids = [...new Set((traced.data?.journey ?? []).map((e) => e.participant.id))]
+    return ids.map((id) => byId.get(id)).filter((p): p is Participant => !!p).map((p) => [p.location.lat, p.location.lng] as [number, number])
+  }, [traced.data, byId])
   const areas = useMemo(() => [...new Set(list.map((p) => p.location.area))].sort(), [list])
   const batches = useMemo(() => [...new Set(list.flatMap((p) => p.relatedBatchIds))].sort(), [list])
   const shipmentObj = ships.data?.items.find((s) => s.id === shipment)
@@ -82,7 +97,12 @@ export default function NetworkPage() {
     <>
       <PageHeader eyebrow="Supply network" title="Bengaluru Supply Network" desc="Participants, shipments and suspicious clusters on one map. Select a marker for details." />
 
-      <div className="toolbar" role="group" aria-label="Map filters">
+      {trace && trail.length > 1 && (
+        <p className="trace-note" role="status">
+          <span className="legend-dot" style={{ background: '#F9B318', borderColor: '#101C36' }} aria-hidden="true" /> Tracing the recorded journey of <span className="mono">{trace}</span> ({trail.length} custody stops)
+        </p>
+      )}
+      <div className="toolbar" role="group" aria-label="Map filters" data-moo-target="network-legend">
         <fieldset className="chips" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="visually-hidden">Participant category</legend>
           {ROLES.map((r) => (
@@ -133,15 +153,15 @@ export default function NetworkPage() {
         </Card>
       ) : (
         <div className="network-grid">
-          <div>
-            <SupplyMap markers={markers} lines={lines} zones={zones} onSelect={setSelected} label="Map of simulated Bengaluru supply-chain participants" height="min(70vh, 640px)" />
+          <div data-moo-target="supply-chain-map">
+            <SupplyMap markers={markers} lines={lines} zones={zones} onSelect={setSelected} trail={trail.length > 1 ? trail : undefined} label="Map of simulated Bengaluru supply-chain participants" height="min(70vh, 640px)" />
             <SimulatedNote />
           </div>
           <Card title={`${shown.length} participants`} sub="Matching the current filters" flush>
             <ul className="plist">
               {shown.map((p) => (
                 <li key={p.id}>
-                  <button className={`plist__item ${selected === p.id ? 'is-on' : ''}`} onClick={() => setSelected(p.id)}>
+                  <button className={`plist__item ${selected === p.id ? 'is-on' : ''}`} onClick={() => setSelected(p.id)} data-moo-target={p.role === 'processor' ? 'processor-node' : undefined}>
                     <span className="legend-dot" style={{ background: ROLE_COLOR[p.role], borderColor: p.role === 'collection_centre' ? '#101C36' : undefined }} aria-hidden="true" />
                     <span className="plist__main">
                       <span className="plist__name">{p.name}</span>

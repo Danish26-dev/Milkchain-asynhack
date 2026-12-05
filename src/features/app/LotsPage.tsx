@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { Hex } from 'viem'
 import { ProvenanceTag, TransactionLink } from '../../components/proof/Proof'
 import { Badge, Card, DataTable, Drawer, ErrorState, KV, LoadingBlock, Notice, PageHeader } from '../../components/ui'
@@ -90,6 +91,9 @@ function LotDrawer({ lot, onClose, name }: { lot: ProductionLot | null; onClose:
           />
           {!reg && <Notice tone="info">The on-chain root is read directly from the batch registry once Omkar supplies its address (VITE_BATCH_REGISTRY_ADDRESS). Until then the commitment cannot be checked from this app.</Notice>}
           {lot.provenance === 'demo' && <Notice tone="info">Demo lot. No commitment exists on any chain.</Notice>}
+          <Link className="ibtn ibtn--primary" to={`/app/batches/${lot.id}`}>
+            Open production batch and cartons
+          </Link>
         </>
       )}
     </Drawer>
