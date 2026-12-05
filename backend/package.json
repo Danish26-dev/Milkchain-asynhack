@@ -19,7 +19,8 @@
     "ens:agents": "node --env-file=.env --import tsx src/integrations/ens/setup-agents.ts",
     "ens:check": "node --env-file=.env --import tsx src/integrations/ens/check-resolution.ts",
     "ens:erc8004": "node --env-file=.env --import tsx src/integrations/ens/register-agent.ts",
-    "ens:delegate": "node --env-file=.env --import tsx src/integrations/ens/delegate-demo.ts"
+    "ens:delegate": "node --env-file=.env --import tsx src/integrations/ens/delegate-demo.ts",
+    "blox:account": "node --env-file=.env --import tsx src/integrations/bloxchain/setup-account.ts"
   },
   "dependencies": {
     "@bloxchain/contracts": "^2.0.0",
