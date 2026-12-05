@@ -847,3 +847,43 @@
     justify-self: center;
   }
 }
+
+/* ---------- package identity: printed pack ---------- */
+.linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-cobalt);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.pkpack__grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.pkpack__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-width: 56ch;
+}
+.pkpack__link {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pkpack__steps {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+}
+@media (max-width: 860px) {
+  .pkpack__grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}

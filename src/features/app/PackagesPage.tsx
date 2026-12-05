@@ -11,6 +11,13 @@ import { parseQrPayload } from '../../lib/qrPayload'
 import type { Verification } from '../../services/api/schemas'
 import { useVerification } from '../../services/queries'
 import { LEVEL_TONE, STATUS } from '../consumer/status'
+import { PackPreview } from './PackPreview'
+
+const DEMO_IDS = [
+  ['MC-PKG-008912', 'verified'],
+  ['MC-PKG-004417', 'copied'],
+  ['MC-PKG-013377', 'revoked'],
+] as const
 
 export default function PackagesPage() {
   const [params, setParams] = useSearchParams()
@@ -46,7 +53,25 @@ export default function PackagesPage() {
             {err}
           </p>
         )}
-        {isDemo && <p className="field__hint" style={{ marginTop: 6 }}>Demo identities: MC-PKG-008912 (verified), MC-PKG-004417 (copied), MC-PKG-013377 (revoked).</p>}
+        {isDemo && (
+          <p className="field__hint" style={{ marginTop: 6 }}>
+            Demo identities:{' '}
+            {DEMO_IDS.map(([pid, label], i) => (
+              <span key={pid}>
+                {i > 0 && ', '}
+                <button type="button" className="linklike mono" onClick={() => {
+                    setInput(pid)
+                    setErr(null)
+                    setParams({ id: pid })
+                  }}>
+                  {pid}
+                </button>{' '}
+                ({label})
+              </span>
+            ))}
+            .
+          </p>
+        )}
       </Card>
       <div style={{ marginTop: 'var(--sp-4)' }}>
         {!id ? null : q.isPending ? (
@@ -69,6 +94,8 @@ function PackageResult({ v }: { v: Verification }) {
   const r = useProofCheck(v)
   const s = STATUS[v.status]
   return (
+    <div className="stack">
+      <PackPreview v={v} />
     <div className="grid grid--2">
       <Card title={<span className="mono">{v.packageId}</span>} actions={<Badge tone={LEVEL_TONE[s.level]} dot>{s.title}</Badge>}>
         {v.statusReasons.map((x) => (
@@ -100,6 +127,7 @@ function PackageResult({ v }: { v: Verification }) {
           <ProofDetails v={v} r={r} />
         </Card>
       </div>
+    </div>
     </div>
   )
 }

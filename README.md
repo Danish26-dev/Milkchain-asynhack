@@ -51,6 +51,19 @@ Open **`/demo/judge`**. MOO, an original procedural 3D cow (Three.js + React Thr
 
 Progress persists in `localStorage`. After the tour, a small MOO launcher offers route-aware suggestions. **Reset demo** clears the tour, on-device reports and simulated scans. MOO and Three.js are downloaded only on devices that open `/demo/judge`; consumers never load them. Without WebGL (or with `?webgl=0`) MOO is drawn as SVG, and with reduced motion the animations stop.
 
+## Scan a pack from your phone
+
+**Package Identity** (`/app/packages`) shows each package as a 3D milk pouch. Click the pouch to turn it over: the back carries the package's real verification QR (`<origin>/verify/MC-PKG-…`), the same link format the backend prints and the Milk Chain app scanner reads.
+
+A phone cannot open `localhost`, and phone browsers only allow the in-app camera on HTTPS. To scan from a phone on the same Wi-Fi:
+
+```bash
+npm run dev:phone      # dev server on your network over HTTPS (self-signed certificate)
+npm run preview:phone  # same, for the production build
+```
+
+Open the app on your computer as usual. The QR switches to your computer's Wi-Fi address automatically. On the phone, accept the certificate warning once, then either point the camera app at the QR or open `/consumer/scan` and scan from the Milk Chain app. Set `VITE_PUBLIC_APP_URL` to print a different origin, for example a deployed URL. In live mode real packs also carry a secret `?t=` token that only the backend can derive, so print those from `GET /packages/:id/qr`.
+
 ## Demo mode and live mode
 
 | | `VITE_APP_MODE=demo` (default) | `VITE_APP_MODE=live` |
