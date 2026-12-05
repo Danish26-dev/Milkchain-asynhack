@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import basicSsl from '@vitejs/plugin-basic-ssl'
+import { networkInterfaces } from 'node:os'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { OutputChunk } from 'rollup'
 import pkg from './package.json' with { type: 'json' }
@@ -42,10 +44,34 @@ function offlineChunkGraph(): Plugin {
     },
   }
 }
-export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+/**
+ * The computer's address on the local network, so a QR shown on screen can be opened by a
+ * phone on the same Wi-Fi. Virtual adapters (WSL, Hyper-V, VirtualBox, VMware, Docker) are skipped.
+ */
+function lanAddress(): string | null {
+  const virtual = /(vethernet|wsl|hyper-v|virtualbox|vmware|docker|vbox|loopback|tailscale|zerotier)/i
+  const candidates = Object.entries(networkInterfaces())
+    .filter(([name]) => !virtual.test(name))
+    .flatMap(([, list]) => list ?? [])
+    .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))
+    .map((a) => a.address)
+  // prefer common home and office ranges
+  return candidates.find((a) => a.startsWith('192.168.')) ?? candidates.find((a) => a.startsWith('10.')) ?? candidates[0] ?? null
+}
+
+// `--mode phone` (npm run dev:phone / preview:phone): serve on the LAN over HTTPS, because phone
+// browsers only allow the camera on secure origins. The certificate is self-signed, so the phone
+// shows a warning once.
+export default defineConfig(({ mode }) => ({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __MC_LAN_HOST__: JSON.stringify(mode === 'phone' ? lanAddress() : null),
+  },
+  server: mode === 'phone' ? { host: true } : undefined,
+  preview: mode === 'phone' ? { host: true } : undefined,
   plugins: [
     react(),
+    ...(mode === 'phone' ? [basicSsl()] : []),
     offlineChunkGraph(),
     VitePWA({
       // "prompt" lets the app show an "update available" notice instead of silently swapping code
@@ -79,7 +105,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // full-resolution logo is a source asset; the UI uses the 128px version
         // judge-guide styles load with the guide, never via the consumer precache
-        globIgnores: ['**/og-image.png', '**/brand/milkchain-logo.png', '**/GuideOverlay-*.css', '**/JudgeDemoPage-*.css', '**/MooScene-*'],
+        globIgnores: ['**/og-image.png', '**/brand/milkchain-logo.png', '**/GuideOverlay-*.css', '**/JudgeDemoPage-*.css', '**/MooScene-*', '**/PackagesPage-*.css'],
         // precache only the JS the consumer PWA can need offline (see offlineChunkGraph)
         manifestTransforms: [
           async (entries) => ({
@@ -129,4 +155,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
-})
+}))

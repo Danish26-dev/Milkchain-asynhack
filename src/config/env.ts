@@ -19,6 +19,7 @@ export const env = {
   batchRegistryAddress: readAddress(raw.VITE_BATCH_REGISTRY_ADDRESS),
   governedAccountAddress: readAddress(raw.VITE_GOVERNED_ACCOUNT_ADDRESS),
   mapTileUrl: raw.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  publicAppUrl: raw.VITE_PUBLIC_APP_URL?.replace(/\/+$/, '') || null,
   mapTileAttribution: raw.VITE_MAP_TILE_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 }
 

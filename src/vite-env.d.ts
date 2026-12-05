@@ -14,6 +14,8 @@ interface ImportMetaEnv {
   readonly VITE_GOVERNED_ACCOUNT_ADDRESS?: string
   readonly VITE_MAP_TILE_URL?: string
   readonly VITE_MAP_TILE_ATTRIBUTION?: string
+  /** Public origin printed into package QR codes, e.g. https://milkchain.example. Defaults to the current origin. */
+  readonly VITE_PUBLIC_APP_URL?: string
 }
 
 interface ImportMeta {
@@ -21,3 +23,5 @@ interface ImportMeta {
 }
 
 declare const __APP_VERSION__: string
+/** This computer's LAN IPv4 address when served with `--mode phone`, otherwise null. */
+declare const __MC_LAN_HOST__: string | null
