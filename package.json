@@ -8,17 +8,31 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@rainbow-me/rainbowkit": "^2.2.11",
     "@react-three/fiber": "^9.8.2",
+    "@tanstack/react-query": "^5.108.4",
     "framer-motion": "^15.0.1",
+    "idb": "^8.0.4",
+    "leaflet": "^1.9.4",
+    "qr-scanner": "^1.4.2",
     "react": "^19.2.9",
     "react-dom": "^19.2.9",
-    "three": "^0.187.0"
+    "react-leaflet": "^5.0.0",
+    "react-router": "^8.5.3",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "three": "^0.187.0",
+    "viem": "^2.58.10",
+    "wagmi": "^2.19.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -26,9 +40,13 @@
     "@vitejs/plugin-react": "^5.2.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
     "typescript": "~5.9",
     "typescript-eslint": "^8.74.0",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.12",
+    "workbox-window": "^7.4.1"
   }
 }

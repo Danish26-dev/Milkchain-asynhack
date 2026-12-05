@@ -1,0 +1,50 @@
+.indicators {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.indicator {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 4px var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.indicator:last-child {
+  border-bottom: 0;
+}
+
+.indicator__mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.indicator--pass .indicator__mark {
+  background: var(--success);
+}
+.indicator--warn .indicator__mark {
+  background: var(--mc-sun);
+}
+.indicator--fail .indicator__mark {
+  background: var(--danger);
+}
+.indicator--pending .indicator__mark {
+  background: var(--mc-cobalt);
+}
+
+.indicator__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.indicator__detail {
+  grid-column: 2 / -1;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
