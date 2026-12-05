@@ -1,0 +1,71 @@
+{
+  "network": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "entries": [
+    {
+      "step": "Fund OFFICER wallet",
+      "kind": "transaction",
+      "hash": "0xf5e531af5254068f2b2dc6b3d8194e0421bcdd4cca2284eb391d464fbd89c235",
+      "status": "success",
+      "block": 12277713,
+      "detail": {
+        "wallet": "0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9",
+        "role": "OFFICER"
+      },
+      "at": "2026-12-05T19:18:07.610Z",
+      "link": "https://sepolia.etherscan.io/tx/0xf5e531af5254068f2b2dc6b3d8194e0421bcdd4cca2284eb391d464fbd89c235"
+    },
+    {
+      "step": "Fund BROADCASTER wallet",
+      "kind": "transaction",
+      "hash": "0xc3e53ffac7e44570e215d5fa71c47ae08d79a51e386f7489c1161e2bcc8c0287",
+      "status": "success",
+      "block": 12277714,
+      "detail": {
+        "wallet": "0x2e150F32ba7bDb534F2033f0554cd5fA9780f1cf",
+        "role": "BROADCASTER"
+      },
+      "at": "2026-12-05T19:18:17.763Z",
+      "link": "https://sepolia.etherscan.io/tx/0xc3e53ffac7e44570e215d5fa71c47ae08d79a51e386f7489c1161e2bcc8c0287"
+    },
+    {
+      "step": "Fund INVESTIGATOR_AGENT wallet",
+      "kind": "transaction",
+      "hash": "0x9d70b12dd6b440b2d49d7c60306d50a258ab5b042c04938fcb24d21c325556ca",
+      "status": "success",
+      "block": 12277716,
+      "detail": {
+        "wallet": "0x12c64432613987dA1f095df19aF80865E893d4D9",
+        "role": "INVESTIGATOR_AGENT"
+      },
+      "at": "2026-12-05T19:18:40.044Z",
+      "link": "https://sepolia.etherscan.io/tx/0x9d70b12dd6b440b2d49d7c60306d50a258ab5b042c04938fcb24d21c325556ca"
+    },
+    {
+      "step": "Fund PROCESSOR_AGENT wallet",
+      "kind": "transaction",
+      "hash": "0x8a7a1eef80d281b9246c351aff92c6d471c51333ccf4d8e49a9b8944af12ed63",
+      "status": "success",
+      "block": 12277718,
+      "detail": {
+        "wallet": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726",
+        "role": "PROCESSOR_AGENT"
+      },
+      "at": "2026-12-05T19:19:02.773Z",
+      "link": "https://sepolia.etherscan.io/tx/0x8a7a1eef80d281b9246c351aff92c6d471c51333ccf4d8e49a9b8944af12ed63"
+    },
+    {
+      "step": "Fund DISTRIBUTOR_AGENT wallet",
+      "kind": "transaction",
+      "hash": "0x29d53f68c833df4b664576a95acd7eb635fa682e8572303fd00534c7c41de653",
+      "status": "success",
+      "block": 12277719,
+      "detail": {
+        "wallet": "0xa2d756577165EaBCD03e17162177e95ABe0dc696",
+        "role": "DISTRIBUTOR_AGENT"
+      },
+      "at": "2026-12-05T19:19:29.836Z",
+      "link": "https://sepolia.etherscan.io/tx/0x29d53f68c833df4b664576a95acd7eb635fa682e8572303fd00534c7c41de653"
+    }
+  ]
+}
