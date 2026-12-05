@@ -1,11 +1,14 @@
 import { Nav } from './components/Nav'
 import { Agent } from './sections/agent/Agent'
 import { CloneDetection } from './sections/clone/CloneDetection'
+import { FinalCta, Footer } from './sections/Closing'
 import { ProductDemo } from './sections/demo/ProductDemo'
 import { Hero } from './sections/hero/Hero'
 import { Journey } from './sections/Journey'
+import { Network } from './sections/network/Network'
 import { Problem } from './sections/Problem'
 import { Solution } from './sections/Solution'
+import { Technology } from './sections/Technology'
 
 export default function App() {
   return (
@@ -22,7 +25,11 @@ export default function App() {
         <ProductDemo />
         <CloneDetection />
         <Agent />
+        <Network />
+        <Technology />
+        <FinalCta />
       </main>
+      <Footer />
     </>
   )
 }
