@@ -8,7 +8,7 @@ import './Wordmark.css'
 export function Wordmark({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   return (
     <span className={`wordmark wordmark--${tone}`}>
-      <span className="wordmark__milk">Milk</span>
+      <span className="wordmark__milk">Milk</span>{' '}
       <span className="wordmark__chain">Chain</span>
     </span>
   )

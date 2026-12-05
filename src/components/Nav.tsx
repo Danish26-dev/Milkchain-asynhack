@@ -6,15 +6,24 @@ import { Button } from './Button'
 import { Wordmark } from './Wordmark'
 import './Nav.css'
 
+const NAV_IDS: readonly string[] = NAV_LINKS.map((l) => l.id)
+
+/** Sections without their own nav link that should highlight a related link. */
+const SECTION_ALIASES: Record<string, string> = { agent: 'investigation' }
+
 function useActiveSection(ids: readonly string[]) {
   const [active, setActive] = useState<string | null>(null)
   useEffect(() => {
-    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
+    // observe every top-level section so the highlight clears over unlinked ones
+    const els = Array.from(document.querySelectorAll<HTMLElement>('main > section[id]'))
     if (!els.length) return
+    const visible = new Set<string>()
     const io = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting)
-        if (visible.length) setActive(visible[0].target.id)
+        entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)))
+        const current = els.map((el) => el.id).find((id) => visible.has(id))
+        const mapped = current ? (SECTION_ALIASES[current] ?? current) : null
+        setActive(mapped && ids.includes(mapped) ? mapped : null)
       },
       { rootMargin: '-45% 0px -50% 0px' },
     )
@@ -28,7 +37,7 @@ export function Nav() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const toggleRef = useRef<HTMLButtonElement>(null)
-  const active = useActiveSection(NAV_LINKS.map((l) => l.id))
+  const active = useActiveSection(NAV_IDS)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)

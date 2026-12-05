@@ -288,12 +288,11 @@
 .clone__log td {
   padding: var(--sp-3) var(--sp-4);
   border-bottom: 1px solid var(--line);
-  opacity: 0.25;
-  transition: opacity var(--dur) var(--ease-out);
 }
 
-.clone__log tr.is-shown td {
-  opacity: 1;
+.clone__log tr.is-pending td {
+  color: var(--text-muted);
+  font-style: italic;
 }
 
 .clone__log tr:last-child td {
@@ -338,7 +337,7 @@
 
 @media (max-width: 520px) {
   .clone__log th:nth-child(3),
-  .clone__log td:nth-child(3) {
+  .clone__log tr.is-shown td:nth-child(3) {
     display: none;
   }
 }

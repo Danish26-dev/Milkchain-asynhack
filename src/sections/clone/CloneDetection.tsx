@@ -180,14 +180,21 @@ export function CloneDetection() {
                 </tr>
               </thead>
               <tbody>
-                {SCANS.map((s, i) => (
-                  <tr key={s.key} className={i < visibleScans.length ? 'is-shown' : ''}>
-                    <td className="mono">{s.key}</td>
-                    <td>{PLACES[s.place].name}</td>
-                    <td className="mono">{s.offset}</td>
-                    <td>{s.onRoute ? <span className="clone__yes">Yes</span> : <span className="clone__no">No</span>}</td>
-                  </tr>
-                ))}
+                {SCANS.map((s, i) =>
+                  i < visibleScans.length ? (
+                    <tr key={s.key} className="is-shown">
+                      <td className="mono">{s.key}</td>
+                      <td>{PLACES[s.place].name}</td>
+                      <td className="mono">{s.offset}</td>
+                      <td>{s.onRoute ? <span className="clone__yes">Yes</span> : <span className="clone__no">No</span>}</td>
+                    </tr>
+                  ) : (
+                    <tr key={s.key} className="is-pending">
+                      <td className="mono">{s.key}</td>
+                      <td colSpan={3}>Awaiting scan</td>
+                    </tr>
+                  ),
+                )}
               </tbody>
             </table>
 
