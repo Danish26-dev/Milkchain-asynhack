@@ -581,3 +581,77 @@
   font-size: var(--fs-sm);
   font-weight: 500;
 }
+
+.agent-card {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+}
+
+.agent-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.agent-card__name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gov-h2 {
+  font-size: var(--fs-lg);
+  margin: var(--sp-7) 0 var(--sp-3);
+}
+
+.proposal {
+  display: grid;
+  gap: var(--sp-3);
+  border-left: 4px solid var(--line-strong);
+}
+
+.proposal--pending {
+  border-left-color: var(--mc-sun);
+}
+
+.proposal--approved,
+.proposal--executed {
+  border-left-color: var(--success);
+}
+
+.proposal--rejected,
+.proposal--failed {
+  border-left-color: var(--danger);
+}
+
+.proposal__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.proposal__action {
+  font-size: var(--fs-md);
+  margin-top: 4px;
+}
+
+.blockers {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+
+.legend-row .small {
+  margin-right: var(--sp-3);
+}
