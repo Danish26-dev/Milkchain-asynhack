@@ -181,6 +181,39 @@ describe('authorisation', () => {
   })
 })
 
+describe('QR images and revocation', () => {
+  const pid = 'MC-PKG-000190'
+  const officer = { Authorization: `Bearer ${config.OFFICER_API_KEY}`, 'content-type': 'application/json' }
+  const revoke = (headers: Record<string, string>, reason = 'Confirmed counterfeit sample seized at retailer') =>
+    fetch(`${base}/packages/${pid}/revoke`, { method: 'POST', headers, body: JSON.stringify({ reason }) })
+
+  it('serves a QR SVG to the processor only', async () => {
+    expect((await fetch(`${base}/packages/${pid}/qr`)).status).toBe(401)
+    const r = await fetch(`${base}/packages/${pid}/qr`, { headers: { Authorization: `Bearer ${config.PROCESSOR_API_KEY}` } })
+    expect(r.status).toBe(200)
+    expect(r.headers.get('content-type')).toMatch(/image\/svg\+xml/)
+    expect(r.headers.get('cache-control')).toBe('no-store')
+    expect(await r.text()).toMatch(/^<\?xml|<svg/)
+  })
+
+  it('requires officer or admin to revoke, and a real reason', async () => {
+    expect((await revoke({ 'content-type': 'application/json' })).status).toBe(401)
+    expect((await revoke({ Authorization: `Bearer ${config.PROCESSOR_API_KEY}`, 'content-type': 'application/json' })).status).toBe(403)
+    expect((await revoke(officer, 'too short')).status).toBe(400)
+  })
+
+  it('revokes one-way and verification reports it', async () => {
+    const token = deriveToken(config.QR_TOKEN_SECRET, pid)
+    expect((await get(S.Verification, `/packages/${pid}/verification?token=${token}`)).status).toBe('verified')
+    expect((await revoke(officer)).status).toBe(200)
+    const v = await get(S.Verification, `/packages/${pid}/verification?token=${token}`)
+    expect(v.status).toBe('revoked')
+    expect(v.statusReasons[0]).toMatch(/counterfeit/)
+    expect((await revoke(officer)).status).toBe(409)
+    expect((await fetch(`${base}/packages/MC-PKG-999999/revoke`, { method: 'POST', headers: officer, body: JSON.stringify({ reason: 'Does not exist at all' }) })).status).toBe(404)
+  })
+})
+
 describe('reset reproduces the same investigation', () => {
   it('produces an identical case after reset', async () => {
     const before = JSON.stringify(await (await fetch(`${base}/investigations/MC-CASE-2026-001`)).json())
