@@ -1,0 +1,124 @@
+.nc {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.nc-grid {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+@media (min-width: 460px) {
+  .nc-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.nc-cats {
+  margin: 0;
+  min-width: 0;
+}
+
+.nc-cats legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--sp-3);
+}
+
+.nc-cat-grid {
+  clear: both;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.nc-cat {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 26px);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+
+.nc-cat input {
+  position: absolute;
+  left: var(--sp-4);
+  top: calc(var(--sp-3) + 3px);
+  width: 18px;
+  height: 18px;
+  accent-color: var(--mc-cobalt);
+}
+
+.nc-cat.is-on {
+  border-color: var(--mc-cobalt);
+  background: var(--mc-cobalt-100);
+}
+
+.nc-cat:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.nc-cat__label {
+  font-weight: 600;
+}
+
+.nc-cat__hint {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.nc-loc {
+  padding-top: var(--sp-2);
+}
+
+.nc-upload {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.nc-upload:hover {
+  border-color: var(--mc-cobalt);
+}
+
+.nc-upload:has(+ input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.nc-file {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--mc-beige);
+}
+
+.nc-file img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.nc-file__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

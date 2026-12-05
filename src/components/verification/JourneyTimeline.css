@@ -1,0 +1,117 @@
+.jt {
+  --dot: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.jt__step {
+  position: relative;
+  padding-left: calc(var(--dot) + var(--sp-4));
+}
+
+/* connector to the next step */
+.jt__step::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--dot) / 2 - 1px);
+  top: 26px;
+  bottom: -10px;
+  width: 2px;
+  background: var(--mc-cobalt);
+}
+
+.jt__step:last-child::before {
+  display: none;
+}
+
+.jt__step.is-missing::before,
+.jt__step.is-warn::before {
+  background: repeating-linear-gradient(var(--line-strong) 0 4px, transparent 4px 8px);
+}
+
+.jt__dot {
+  position: absolute;
+  left: 0;
+  top: 19px;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--mc-cobalt);
+  box-shadow: 0 0 0 4px var(--mc-cobalt-100);
+}
+
+.jt__step.is-missing .jt__dot {
+  background: var(--mc-white);
+  border: 2px dashed var(--text-muted);
+  box-shadow: none;
+}
+
+.jt__step.is-warn .jt__dot {
+  background: var(--mc-sun);
+  box-shadow: 0 0 0 4px var(--mc-sun-100);
+}
+
+.jt__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+
+.jt__text {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.jt__stage {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mc-cobalt);
+}
+
+.jt__step.is-missing .jt__stage {
+  color: var(--text-muted);
+}
+
+.jt__step.is-warn .jt__stage {
+  color: #8a5a00;
+}
+
+.jt__who {
+  font-weight: 600;
+}
+
+.jt__when {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.jt__chev {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.jt__step.is-open .jt__chev {
+  transform: rotate(180deg);
+}
+
+.jt__panel {
+  overflow: hidden;
+}
+
+.jt__panel-inner {
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--mc-beige);
+  border-radius: var(--radius);
+}

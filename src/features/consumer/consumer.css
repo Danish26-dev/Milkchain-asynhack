@@ -1,0 +1,246 @@
+/* Consumer PWA — mobile first */
+
+.cx {
+  --tabs-h: 68px;
+  min-height: 100dvh;
+  background: var(--mc-beige);
+  padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom) + var(--sp-5));
+}
+
+.cx__top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: calc(env(safe-area-inset-top) + 12px) var(--sp-4) 12px;
+  background: rgba(237, 236, 230, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+
+.cx__brand {
+  text-decoration: none;
+}
+
+.cx__brand .wordmark {
+  font-size: 1.15rem;
+}
+
+.cx__net {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mc-white);
+  border: 1px solid var(--line);
+}
+
+.cx__net-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.cx__net.is-offline {
+  background: var(--mc-navy);
+  color: var(--mc-white);
+}
+
+.cx__offline {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-sm);
+  background: var(--mc-navy);
+  color: var(--text-on-dark);
+}
+
+.cx__main {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-4) 0;
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.cx__tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  height: calc(var(--tabs-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--mc-white);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px -12px rgba(16, 28, 54, 0.2);
+}
+
+@media (min-width: 700px) {
+  .cx__tabs {
+    left: 50%;
+    right: auto;
+    width: 560px;
+    transform: translateX(-50%);
+    bottom: var(--sp-4);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    padding-bottom: 0;
+    height: var(--tabs-h);
+  }
+}
+
+.cx__tab {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  height: var(--tabs-h);
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.cx__tab.is-active {
+  color: var(--mc-cobalt);
+}
+
+.cx__tab--primary .cx__tab-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-top: -26px;
+  border-radius: 50%;
+  background: var(--mc-cobalt);
+  color: var(--mc-white);
+  box-shadow: 0 10px 24px -8px rgba(21, 70, 217, 0.7);
+  border: 4px solid var(--mc-white);
+}
+
+.cx__tab--primary.is-active .cx__tab-icon {
+  background: var(--mc-navy);
+}
+
+/* shared consumer bits */
+.cx-h1 {
+  font-size: var(--fs-xl);
+}
+
+.cx-lede {
+  color: var(--text-muted);
+  margin-top: var(--sp-2);
+}
+
+.cx-section-title {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-3);
+}
+
+.cx-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.cx-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--mc-white);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: inherit;
+}
+
+a.cx-item:hover {
+  border-color: var(--line-strong);
+}
+
+.cx-item__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.cx-item__title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cx-item__sub {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.cx-big-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 64px;
+  border-radius: 18px;
+  border: 0;
+  background: var(--mc-cobalt);
+  color: var(--mc-white);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 16px 30px -14px rgba(21, 70, 217, 0.75);
+  transition:
+    transform var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
+}
+
+.cx-big-btn:hover {
+  background: var(--mc-cobalt-600);
+}
+
+.cx-big-btn:active {
+  transform: scale(0.98);
+}
+
+.cx-link-btn {
+  background: none;
+  border: 0;
+  padding: var(--sp-2);
+  color: var(--mc-cobalt);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cx-actions {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.cx-actions .btn {
+  width: 100%;
+}
