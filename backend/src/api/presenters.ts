@@ -103,7 +103,7 @@ export function presentComplaint(c: ComplaintRecord, w: World) {
     category: c.category,
     submittedAt: c.submittedAt,
     status: c.status,
-    investigationStatus: c.caseId ? ('open' as const) : c.status === 'received' ? ('queued' as const) : ('none' as const),
+    investigationStatus: c.status === 'resolved' || c.status === 'closed' ? ('closed' as const) : c.caseId ? ('open' as const) : c.status === 'received' ? ('queued' as const) : ('none' as const),
     caseId: c.caseId,
     updates: c.updates,
     provenance: c.provenance,
