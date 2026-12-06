@@ -186,7 +186,7 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
     const { page, pageSize } = q(req)
     const cc = str(req.query.collectionCentreId)
     const farmer = str(req.query.farmerId)
-    const all = [...state.world.batches.values()].filter((b) => (!cc || b.collectionCentreId === cc) && (!farmer || b.farmerIds.includes(farmer))).map(({ decision: _d, ...b }) => b)
+    const all = [...state.world.batches.values()].filter((b) => (!cc || b.collectionCentreId === cc) && (!farmer || b.farmerIds.includes(farmer))).map((b) => ({ id: b.id, farmerIds: b.farmerIds, collectionCentreId: b.collectionCentreId, volumeLitres: b.volumeLitres, collectedAt: b.collectedAt, testIds: b.testIds, status: b.status, provenance: b.provenance }))
     res.json(paginate(all, page, pageSize))
   })
   r.get('/batches/:id', (req, res) => {
