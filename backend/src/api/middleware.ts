@@ -4,6 +4,7 @@ import { ZodError } from 'zod'
 import type { Config } from '../config.ts'
 import { PolicyError } from '../agents/roles.ts'
 import { UnknownPackageError } from '../package-identity/scans.ts'
+import type { SiweAuth } from '../auth/siwe.ts'
 
 export type ApiRole = 'administrator' | 'food_safety_officer' | 'processor'
 
@@ -20,16 +21,23 @@ const safeEq = (a: string, b: string) => {
 }
 
 /**
- * Interim role authentication via static API keys (Bearer or X-API-Key).
- * Replace with SIWE sessions bound to wallet roles before any real deployment
- * (docs/API.md "Authentication"). Final authority over sensitive operations is the
- * on-chain governed account, not this check.
+ * Role authentication. Two accepted credentials, both as `Authorization: Bearer <credential>`:
+ *   - a wallet session token from Sign-In with Ethereum (`mcs1.…`, see src/auth/siwe.ts), whose
+ *     roles come from the signing address. This is what the browser should use.
+ *   - an interim static API key (also accepted as X-API-Key), for scripts and the operator only.
+ * Final authority over sensitive operations is the on-chain governed account, not this check.
  */
-export function requireRole(config: Config, ...roles: ApiRole[]) {
+export function requireRole(config: Config, auth: SiweAuth | null, ...roles: ApiRole[]) {
   const keys: Record<ApiRole, string> = { administrator: config.ADMIN_API_KEY, food_safety_officer: config.OFFICER_API_KEY, processor: config.PROCESSOR_API_KEY }
-  return (req: Request, _res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     const header = req.get('authorization')?.replace(/^Bearer\s+/i, '') ?? req.get('x-api-key') ?? ''
     if (!header) return next(new HttpError(401, 'Authentication required.', 'unauthenticated'))
+    if (header.startsWith('mcs1.')) {
+      const session = auth?.read(header) ?? null
+      if (!session) return next(new HttpError(401, 'Session expired or invalid. Sign in again.', 'session_invalid'))
+      res.locals.session = session
+      return next(roles.some((r) => session.roles.includes(r)) ? undefined : new HttpError(403, 'Your wallet does not hold a role permitted to perform this action.', 'forbidden'))
+    }
     // Administrators may do anything a listed role can.
     const ok = [...new Set<ApiRole>([...roles, 'administrator'])].some((r) => safeEq(header, keys[r]))
     next(ok ? undefined : new HttpError(403, 'Your role is not permitted to perform this action.', 'forbidden'))
