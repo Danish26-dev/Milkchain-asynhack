@@ -397,7 +397,8 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
         actor: e.detail?.signer ?? e.detail?.approver ?? (/investigator/.test(e.step) ? AGENT_ACCOUNTS['investigator.milkchain.eth'] : PRINCIPALS.broadcaster),
         // Outcome from the receipt as read from Sepolia when available, otherwise from the log.
         outcome: ((verifier?.snapshot()?.receipts[e.hash!]?.status ?? e.status) === 'reverted' ? 'rejected_by_policy' : /requests/.test(e.step) ? 'pending' : 'executed') as 'rejected_by_policy' | 'pending' | 'executed',
-        confirmedOnChain: verifier?.snapshot() ? verifier.snapshot()!.receipts[e.hash!]?.status === e.status : null,
+        // Omitted (not null) until the chain snapshot exists: the frontend schema types it as an optional boolean.
+        confirmedOnChain: verifier?.snapshot() ? verifier.snapshot()!.receipts[e.hash!]?.status === e.status : undefined,
         reason: e.detail?.reason ?? null,
         at: e.at,
         chainRef: ChainRecords.ref(e),
