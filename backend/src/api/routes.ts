@@ -63,7 +63,10 @@ export function buildRouter(state: AppState): Router {
     const body = Scan.parse(req.body)
     const packageId = body.packageId.toUpperCase()
     const scan = recordScan(state.world, { ...body, packageId })
-    res.status(201).json({ scanId: scan.id, recordedAt: scan.at, verification: presentVerification(state, packageId, body.token ?? null) })
+    // Only scans carrying the package's QR token count towards duplicate detection. Without that rule anyone
+    // could flag a genuine package by submitting its public id from several "devices". Say so explicitly.
+    const notCountedReason = scan.tokenValid ? null : body.token ? 'The QR token does not match this package, so this scan is treated as a forgery attempt.' : 'No QR token was supplied (the id was typed or the link had no ?t=), so this scan is recorded but not counted.'
+    res.status(201).json({ scanId: scan.id, recordedAt: scan.at, counted: scan.tokenValid, notCountedReason, verification: presentVerification(state, packageId, body.token ?? null) })
   })
 
   r.post('/packages/generate', processorOrAdmin, json({ limit: '10kb' }), (req, res) => {
@@ -199,6 +202,23 @@ export function buildRouter(state: AppState): Router {
     const pid = str(req.query.processorId)
     res.json(paginate([...state.world.lots.values()].filter((l) => !pid || l.processorId === pid).map((l) => presentLot(state.world, l.id)), page, pageSize))
   })
+  // Cartons of a lot with their package ids. `aroundPackageId` returns the page that contains that package's carton.
+  r.get('/lots/:id/cartons', (req, res) => {
+    const lotId = String(req.params.id)
+    if (!state.world.lots.has(lotId)) throw new HttpError(404, 'Lot not found.', 'not_found')
+    const { pageSize } = q(req)
+    let { page } = q(req)
+    const cartons = [...state.world.cartons.values()].filter((c) => c.lotId === lotId).sort((a, b) => a.id.localeCompare(b.id))
+    const around = str(req.query.aroundPackageId)
+    if (around) {
+      const pkg = state.world.packages.get(PackageIdParam.parse(around).toUpperCase())
+      if (!pkg || pkg.lotId !== lotId) throw new HttpError(404, 'Package not found in this lot.', 'not_found')
+      page = Math.floor(cartons.findIndex((c) => c.id === pkg.cartonId) / pageSize) + 1
+    }
+    const items = cartons.map((c) => ({ cartonId: c.id, lotId: c.lotId, packageIds: [...c.packageIds], shipmentId: state.world.shipmentsForCarton(c.id).at(-1)?.id ?? null, provenance: 'offchain' as const }))
+    res.json(paginate(items, page, pageSize))
+  })
+
   r.get('/lots/:id', (req, res) => {
     if (!state.world.lots.has(String(req.params.id))) throw new HttpError(404, 'Lot not found.', 'not_found')
     res.json(presentLot(state.world, String(req.params.id)))
