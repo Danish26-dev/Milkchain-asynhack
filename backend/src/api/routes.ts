@@ -7,6 +7,8 @@ import { paginate, presentComplaint, presentInvestigation, presentInvestigationS
 import { AGENT_DEFS, AgentDirectory, SEPOLIA_CHAIN_ID } from './agents.ts'
 import { AGENT_ACCOUNTS, CONTRACTS, PRINCIPALS } from '../integrations/agent-accounts.ts'
 import { ChainRecords } from '../integrations/chain-records.ts'
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { buildMcpServer } from '../mcp/server.ts'
 import { submitComplaint } from '../complaints/service.ts'
 import { recordScan } from '../package-identity/scans.ts'
 import { qrLink } from '../package-identity/tokens.ts'
@@ -282,6 +284,22 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
   })
 
   /* --------------------------- agents, governance, activity ------------------- */
+
+  /* MCP (Streamable HTTP, stateless, read-only tools). A fresh server + transport per request. */
+  const mcpLimit = rateLimit({ windowMs: 60_000, max: 120, bucket: 'mcp' })
+  r.post('/mcp', mcpLimit, json({ limit: '64kb' }), async (req, res) => {
+    const server = buildMcpServer(state, directory)
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
+    res.on('close', () => {
+      void transport.close()
+      void server.close()
+    })
+    await server.connect(transport)
+    await transport.handleRequest(req, res, req.body)
+  })
+  r.all('/mcp', (_req, res) => {
+    res.status(405).set('Allow', 'POST').json({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed. This MCP server is stateless: use POST.' }, id: null })
+  })
 
   /* Agents: live ENS resolution, cached for 60 s. */
   r.get('/agents', async (_req, res) => {
