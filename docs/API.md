@@ -87,7 +87,7 @@ Example `GET /packages/MC-PKG-000003/verification?token=…` (abridged; hash and
 }
 ```
 
-`batchCommitment` is `null` until the lot root is committed on Sepolia (Bloxchain milestone). The frontend must show **ON-CHAIN VERIFIED** only when it is present and matches.
+`batchCommitment` is set for lot `MC-BLR-2026-001` (committed on Sepolia through the governed account) and `null` for `MC-BLR-2026-002` (not committed). The frontend must show **ON-CHAIN VERIFIED** only when it is present and matches the registry's `batchRoot`.
 
 ## Complaints
 
@@ -143,7 +143,7 @@ Please label the text "AI-written from cited records" when `narrative.source ===
 
 | Endpoint | Auth | Behaviour |
 | --- | --- | --- |
-| `GET /agents` | public | `Page<Agent>` for the four `*.milkchain.eth` agents, **resolved on-chain** through the ENSv2 Universal Resolver (60 s cache). `registered: true` and `provenance: "onchain"` only when `addr` equals the known account and `agent-context` exists. Investigator `registryId`: `eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e#11836` (only when the ENSIP-25 record resolves). `mcpEndpoint` is `null` until the public URL is published in `agent-endpoint[mcp]`. If Sepolia RPC is unreachable: `status: "unknown"` |
+| `GET /agents` | public | `Page<Agent>` for the four `*.milkchain.eth` agents, **resolved on-chain** through the ENSv2 Universal Resolver (60 s cache). `registered: true` and `provenance: "onchain"` only when `addr` equals the known account and `agent-context` exists. Investigator `registryId`: `eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e#11836` (only when the ENSIP-25 record resolves). `mcpEndpoint` is the on-chain `agent-endpoint[mcp]` record (the public MCP server). If Sepolia RPC is unreachable: `status: "unknown"` |
 | `GET /agents/:ensName/resolve` | public | `{ name, address, records, resolvedAt, chainId, universalResolver, expectedAccount, accountMatches, provenance }`. `400` for names outside `milkchain.eth`; `502 ens_unavailable` if the RPC fails |
 | `GET /agents/:ensName/capabilities` | public | `{ ensName, role, capabilities, allowedActions, agentContext, mcpEndpoint, registryId, registered }` |
 
@@ -196,9 +196,9 @@ npm run typecheck
 ## Known limitations
 
 - State is in memory and rebuilt on restart (deterministic). A database adapter is not built.
-- API keys are interim; wallet sign-in is not built.
+- Wallet sign-in (SIWE) is live in the backend; the frontend signing step is not wired yet. Operator API keys remain for scripts only.
 - Complaint attachments are hashed and measured but not stored.
-- ENS and Bloxchain are live on Sepolia (`docs/DEPLOYMENTS.md`). The backend reads ENS live; governance data comes from the committed transaction log, and the frontend re-reads every receipt itself.
+- ENS and Bloxchain are live on Sepolia (`docs/DEPLOYMENTS.md`). The backend reads ENS live, and a chain verifier re-reads every receipt, the governed account's role holders and the registry state from Sepolia every 5 minutes. **`GET /chain/verification`** shows each check (lot root, lab evidence, proposal, governor, owner, roles, every receipt) as PASS/FAIL against the chain.
 - The deployed service runs exactly one instance (state is in memory). A redeploy restarts it from the deterministic scenario, so scans and complaints submitted before that are lost.
 - `agent-endpoint[web]` is not published until the frontend has a public URL.
 - Wallet sign-in supports regular wallets only, not smart-contract wallets.
