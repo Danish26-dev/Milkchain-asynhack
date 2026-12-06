@@ -8,6 +8,7 @@ import { errorHandler, notFound } from './api/middleware.ts'
 import { AgentDirectory, type EnsReader } from './api/agents.ts'
 import type { ChainRecords } from './integrations/chain-records.ts'
 import { Narrator, vertexGenerate, type Generate } from './investigation/narrator.ts'
+import { ChainVerifier, type ChainVerifierLike } from './integrations/chain-verifier.ts'
 
 export type AppDeps = {
   /** ENS reader. Defaults to live Sepolia resolution; tests inject a stub so they never touch the network. */
@@ -16,6 +17,8 @@ export type AppDeps = {
   chain?: ChainRecords
   /** Text generator for case narration. Defaults to Gemini on Vertex AI when GEMINI_ENABLED=true. */
   generate?: Generate | null
+  /** Live Sepolia reader. Defaults to a ChainVerifier outside tests; tests inject one or pass null. */
+  verifier?: ChainVerifierLike | null
 }
 
 async function defaultGenerator(config: Config): Promise<Generate | null> {
@@ -35,6 +38,12 @@ export async function createApp(config: Config, deps: AppDeps = {}): Promise<{ a
   // The investigator runs once at start so the case list is populated for judging.
   state.runAnalysis()
   const directory = new AgentDirectory(deps.ens ?? (await liveEns()))
+  const verifier =
+    deps.verifier !== undefined
+      ? deps.verifier
+      : config.NODE_ENV === 'test'
+        ? null
+        : new ChainVerifier(state.chain, [...state.world.lots.keys()], [...state.world.batches.keys()]).start()
 
   const app = express()
   app.disable('x-powered-by')
@@ -50,7 +59,7 @@ export async function createApp(config: Config, deps: AppDeps = {}): Promise<{ a
       maxAge: 600,
     }),
   )
-  app.use('/api', buildRouter(state, directory))
+  app.use('/api', buildRouter(state, directory, verifier))
   app.use(notFound)
   app.use(errorHandler)
   return { app, state }
