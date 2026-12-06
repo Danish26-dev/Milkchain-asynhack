@@ -35,7 +35,8 @@ export async function createApp(config: Config, deps: AppDeps = {}): Promise<{ a
     cors({
       origin: (origin, cb) => cb(null, !origin || origins.includes(origin)),
       methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key', 'Idempotency-Key'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key', 'Idempotency-Key', 'Accept', 'Mcp-Session-Id', 'Mcp-Protocol-Version'],
+      exposedHeaders: ['Mcp-Session-Id'],
       maxAge: 600,
     }),
   )
