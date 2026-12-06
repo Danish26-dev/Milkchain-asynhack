@@ -761,6 +761,76 @@
       },
       "at": "2026-12-06T05:03:03.440Z",
       "link": "https://sepolia.etherscan.io/tx/0xfb461aa870cd6d1516f6173f6844e3b467c1a0822640cb02d5d640e70fef7cb2"
+    },
+    {
+      "step": "ENS record milkchain.eth agent-endpoint[mcp]",
+      "kind": "transaction",
+      "hash": "0x2f9a923656324e0fe636ef80bb406f5b086444cbdcaf890890dbdf9f37676921",
+      "status": "success",
+      "block": 12280604,
+      "detail": {
+        "name": "milkchain.eth",
+        "key": "agent-endpoint[mcp]",
+        "value": "https://milkchain-api-742778314054.asia-south1.run.app/api/mcp"
+      },
+      "at": "2026-12-06T06:13:31.785Z",
+      "link": "https://sepolia.etherscan.io/tx/0x2f9a923656324e0fe636ef80bb406f5b086444cbdcaf890890dbdf9f37676921"
+    },
+    {
+      "step": "ENS record processor.milkchain.eth agent-endpoint[mcp]",
+      "kind": "transaction",
+      "hash": "0xc0b1ae9cb7c29ed2857d5167969f2b4b303bc34d46191eca40387958b3430f74",
+      "status": "success",
+      "block": 12280605,
+      "detail": {
+        "name": "processor.milkchain.eth",
+        "key": "agent-endpoint[mcp]",
+        "value": "https://milkchain-api-742778314054.asia-south1.run.app/api/mcp"
+      },
+      "at": "2026-12-06T06:13:41.293Z",
+      "link": "https://sepolia.etherscan.io/tx/0xc0b1ae9cb7c29ed2857d5167969f2b4b303bc34d46191eca40387958b3430f74"
+    },
+    {
+      "step": "ENS record distributor.milkchain.eth agent-endpoint[mcp]",
+      "kind": "transaction",
+      "hash": "0x5b1e08ce0725c06c69005a9cb8d2f3642e4513d411adabc5e0e950ba329e89e9",
+      "status": "success",
+      "block": 12280606,
+      "detail": {
+        "name": "distributor.milkchain.eth",
+        "key": "agent-endpoint[mcp]",
+        "value": "https://milkchain-api-742778314054.asia-south1.run.app/api/mcp"
+      },
+      "at": "2026-12-06T06:13:52.659Z",
+      "link": "https://sepolia.etherscan.io/tx/0x5b1e08ce0725c06c69005a9cb8d2f3642e4513d411adabc5e0e950ba329e89e9"
+    },
+    {
+      "step": "ENS record retailer.milkchain.eth agent-endpoint[mcp]",
+      "kind": "transaction",
+      "hash": "0x5e1ad90fc81bbbd8cb1ca14bdf323255eb11fb60a6cb1489763dc4ef400e8d62",
+      "status": "success",
+      "block": 12280607,
+      "detail": {
+        "name": "retailer.milkchain.eth",
+        "key": "agent-endpoint[mcp]",
+        "value": "https://milkchain-api-742778314054.asia-south1.run.app/api/mcp"
+      },
+      "at": "2026-12-06T06:14:05.056Z",
+      "link": "https://sepolia.etherscan.io/tx/0x5e1ad90fc81bbbd8cb1ca14bdf323255eb11fb60a6cb1489763dc4ef400e8d62"
+    },
+    {
+      "step": "ENS record investigator.milkchain.eth agent-endpoint[mcp]",
+      "kind": "transaction",
+      "hash": "0xd72a823a78d00e5ae1e20826d70f269df85b225f8fd2cb77ee49bad718b027e4",
+      "status": "success",
+      "block": 12280608,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "key": "agent-endpoint[mcp]",
+        "value": "https://milkchain-api-742778314054.asia-south1.run.app/api/mcp"
+      },
+      "at": "2026-12-06T06:14:15.396Z",
+      "link": "https://sepolia.etherscan.io/tx/0xd72a823a78d00e5ae1e20826d70f269df85b225f8fd2cb77ee49bad718b027e4"
     }
   ]
 }
