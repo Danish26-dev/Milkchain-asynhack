@@ -617,6 +617,150 @@
       "block": 12279059,
       "at": "2026-12-06T00:27:31.080Z",
       "link": "https://sepolia.etherscan.io/tx/0x5f6ecf74963639987f5b15ece9cb132c5d11d84ca66346a09b0b1672b4cbf2cc"
+    },
+    {
+      "step": "FAILED ATTEMPT (not a permission rejection): processor registerLot ran out of gas at a 1.5M outer limit; retried with 5M",
+      "kind": "transaction",
+      "hash": "0x96a325f8a5e9cc468acb73fa1dbb522b9147cfff73dc9cf69ec833af4a77a72f",
+      "status": "reverted",
+      "block": 12279167,
+      "detail": {
+        "gasUsed": "1454626",
+        "gasLimit": "1500000",
+        "outcome": "out of gas"
+      },
+      "at": "2026-12-06T00:52:42.754Z",
+      "link": "https://sepolia.etherscan.io/tx/0x96a325f8a5e9cc468acb73fa1dbb522b9147cfff73dc9cf69ec833af4a77a72f"
+    },
+    {
+      "step": "ALLOWED: processor agent registers production lot MC-BLR-2026-001",
+      "kind": "transaction",
+      "hash": "0xfcc59cf7479be589d92b8606cc45b2e480017e7c00c7bfcb8e598085b063e54f",
+      "status": "success",
+      "block": 12279176,
+      "detail": {
+        "signer": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726",
+        "function": "registerLot(string,bytes32)",
+        "innerOutcome": "COMPLETED"
+      },
+      "at": "2026-12-06T00:54:55.816Z",
+      "link": "https://sepolia.etherscan.io/tx/0xfcc59cf7479be589d92b8606cc45b2e480017e7c00c7bfcb8e598085b063e54f"
+    },
+    {
+      "step": "ALLOWED: processor agent commits verified lab evidence hash for MB-BLR-2026-001",
+      "kind": "transaction",
+      "hash": "0x75b94ad5fbeefee1d8568010493071a32f66731fbdc0fbff127692d051818ff1",
+      "status": "success",
+      "block": 12279177,
+      "detail": {
+        "signer": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726",
+        "function": "commitLabEvidence(string,bytes32)",
+        "innerOutcome": "COMPLETED"
+      },
+      "at": "2026-12-06T00:55:02.774Z",
+      "link": "https://sepolia.etherscan.io/tx/0x75b94ad5fbeefee1d8568010493071a32f66731fbdc0fbff127692d051818ff1"
+    },
+    {
+      "step": "FAILED ATTEMPT (not a permission rejection): investigator executeWithTimeLock ran out of gas at a 600k limit; retried with 3M",
+      "kind": "transaction",
+      "hash": "0x306b67a2222509d1fabc20b74e5bebcb23ad216be2869c141e28e4e462ac56b9",
+      "status": "reverted",
+      "block": 12279178,
+      "link": "https://sepolia.etherscan.io/tx/0x306b67a2222509d1fabc20b74e5bebcb23ad216be2869c141e28e4e462ac56b9",
+      "detail": {
+        "gasUsed": "582291",
+        "gasLimit": "600000",
+        "outcome": "out of gas"
+      },
+      "at": "2026-12-06T04:56:58.0454040Z"
+    },
+    {
+      "step": "REJECTED: distributor agent attempts to modify verified lab evidence for MB-BLR-2026-001",
+      "kind": "transaction",
+      "hash": "0x3200bec39f3919a12b59f038565f662177e49651f0f6ec21777dd64a17011934",
+      "status": "reverted",
+      "block": 12280266,
+      "detail": {
+        "signer": "0xa2d756577165EaBCD03e17162177e95ABe0dc696",
+        "function": "commitLabEvidence(string,bytes32)",
+        "innerOutcome": "none",
+        "refusedBy": "Bloxchain governed account",
+        "reason": "SignerNotAuthorized(signer=0xa2d756577165EaBCD03e17162177e95ABe0dc696)"
+      },
+      "at": "2026-12-06T04:59:04.062Z",
+      "link": "https://sepolia.etherscan.io/tx/0x3200bec39f3919a12b59f038565f662177e49651f0f6ec21777dd64a17011934"
+    },
+    {
+      "step": "Investigator request (record #14, inner gas limit too low; ended FAILED)",
+      "kind": "transaction",
+      "hash": "0x73d7b4e7dfd442da2b5e384f19983efe02280c663467719a6e0236adce4b983f",
+      "status": "success",
+      "block": 12280267,
+      "detail": {
+        "txId": "14",
+        "recordStatus": "PENDING",
+        "evidenceRoot": "0xa04e110a22d7e07382966e492defcf7c20fd2048328473a2e2b165644993b672"
+      },
+      "at": "2026-12-06T04:59:15.020Z",
+      "link": "https://sepolia.etherscan.io/tx/0x73d7b4e7dfd442da2b5e384f19983efe02280c663467719a6e0236adce4b983f"
+    },
+    {
+      "step": "REJECTED: investigator agent tries to approve its own proposal",
+      "kind": "transaction",
+      "hash": "0x0c2b5c944a79422ab943a2d87736e42187aa4f252d3d7eaf2954685c67ba73ba",
+      "status": "reverted",
+      "block": 12280268,
+      "detail": {
+        "txId": "14",
+        "refusedBy": "Bloxchain governed account",
+        "reason": "SignerNotAuthorized(signer=0x12c64432613987dA1f095df19aF80865E893d4D9)"
+      },
+      "at": "2026-12-06T04:59:27.283Z",
+      "link": "https://sepolia.etherscan.io/tx/0x0c2b5c944a79422ab943a2d87736e42187aa4f252d3d7eaf2954685c67ba73ba"
+    },
+    {
+      "step": "FAILED ATTEMPT: officer approval for record #14 executed, but the guarded registry call ran out of its 300k inner gas limit (needs ~1.14M); new request created",
+      "kind": "transaction",
+      "hash": "0x84ccb85b15028e3eb883edb9e7905bd4c932049ab1400b59fc4c3726454543cd",
+      "status": "success",
+      "block": 12280269,
+      "detail": {
+        "txId": "14",
+        "approver": "0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9",
+        "executor": "0x2e150F32ba7bDb534F2033f0554cd5fA9780f1cf",
+        "innerOutcome": "FAILED"
+      },
+      "at": "2026-12-06T04:59:38.714Z",
+      "link": "https://sepolia.etherscan.io/tx/0x84ccb85b15028e3eb883edb9e7905bd4c932049ab1400b59fc4c3726454543cd"
+    },
+    {
+      "step": "HUMAN-AUTHORISED 1/3: investigator agent requests investigation action for MC-CASE-2026-001",
+      "kind": "transaction",
+      "hash": "0x53af65f473d70c37cdf7e44cfdbecbb779b9bef5a74a438abde9da93f135571c",
+      "status": "success",
+      "block": 12280285,
+      "detail": {
+        "txId": "15",
+        "recordStatus": "PENDING",
+        "evidenceRoot": "0xa04e110a22d7e07382966e492defcf7c20fd2048328473a2e2b165644993b672"
+      },
+      "at": "2026-12-06T05:02:51.881Z",
+      "link": "https://sepolia.etherscan.io/tx/0x53af65f473d70c37cdf7e44cfdbecbb779b9bef5a74a438abde9da93f135571c"
+    },
+    {
+      "step": "HUMAN-AUTHORISED 3/3: officer approval executed by the broadcaster for MC-CASE-2026-001",
+      "kind": "transaction",
+      "hash": "0xfb461aa870cd6d1516f6173f6844e3b467c1a0822640cb02d5d640e70fef7cb2",
+      "status": "success",
+      "block": 12280286,
+      "detail": {
+        "txId": "15",
+        "approver": "0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9",
+        "executor": "0x2e150F32ba7bDb534F2033f0554cd5fA9780f1cf",
+        "innerOutcome": "COMPLETED"
+      },
+      "at": "2026-12-06T05:03:03.440Z",
+      "link": "https://sepolia.etherscan.io/tx/0xfb461aa870cd6d1516f6173f6844e3b467c1a0822640cb02d5d640e70fef7cb2"
     }
   ]
 }
