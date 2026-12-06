@@ -120,6 +120,19 @@ Every sentence in `reasoning` cites record IDs (`SCAN-…`, `CMP-…`, `MC-SHP-�
 | `GET /agents/:ensName/resolve` | public | `{ name, address, records, resolvedAt, chainId, universalResolver, expectedAccount, accountMatches, provenance }`. `400` for names outside `milkchain.eth`; `502 ens_unavailable` if the RPC fails |
 | `GET /agents/:ensName/capabilities` | public | `{ ensName, role, capabilities, allowedActions, agentContext, mcpEndpoint, registryId, registered }` |
 
+## MCP (Model Context Protocol)
+
+`POST /mcp`: Streamable HTTP, stateless, JSON responses (official `@modelcontextprotocol/sdk` 1.32). Rate limited to 120 requests/min/IP. `GET` returns `405`.
+
+| Tool | Input | Returns |
+| --- | --- | --- |
+| `list_investigations` | — | Case summaries |
+| `get_investigation` | `caseId` (`MC-CASE-YYYY-NNN`) | Full case with reasoning, evidence and recommendations |
+| `verify_package` | `packageId` (`MC-PKG-NNNNNN`) | Verification; does **not** record a scan |
+| `resolve_agent` | `ensName` (`*.milkchain.eth`) | Live ENS address and records |
+
+Every tool is annotated `readOnlyHint: true`. No MCP tool can change state, record scans, file complaints or propose governance actions. Connect with any MCP client at `<base>/mcp`; the ENS record `agent-endpoint[mcp]` will point here once the backend is public.
+
 ## Governance (live Bloxchain account on Sepolia)
 
 | Endpoint | Auth | Behaviour |
