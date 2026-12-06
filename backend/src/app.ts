@@ -7,12 +7,21 @@ import { buildRouter } from './api/routes.ts'
 import { errorHandler, notFound } from './api/middleware.ts'
 import { AgentDirectory, type EnsReader } from './api/agents.ts'
 import type { ChainRecords } from './integrations/chain-records.ts'
+import { Narrator, vertexGenerate, type Generate } from './investigation/narrator.ts'
 
 export type AppDeps = {
   /** ENS reader. Defaults to live Sepolia resolution; tests inject a stub so they never touch the network. */
   ens?: EnsReader
   /** Committed transaction log. Defaults to docs/deployments.json. */
   chain?: ChainRecords
+  /** Text generator for case narration. Defaults to Gemini on Vertex AI when GEMINI_ENABLED=true. */
+  generate?: Generate | null
+}
+
+async function defaultGenerator(config: Config): Promise<Generate | null> {
+  if (config.GEMINI_ENABLED !== 'true') return null
+  if (!config.GOOGLE_CLOUD_PROJECT) throw new Error('GEMINI_ENABLED=true needs GOOGLE_CLOUD_PROJECT')
+  return vertexGenerate(config.GOOGLE_CLOUD_PROJECT, config.GOOGLE_CLOUD_LOCATION, config.GEMINI_MODEL)
 }
 
 async function liveEns(): Promise<EnsReader> {
@@ -21,7 +30,8 @@ async function liveEns(): Promise<EnsReader> {
 }
 
 export async function createApp(config: Config, deps: AppDeps = {}): Promise<{ app: Express; state: AppState }> {
-  const state = new AppState(config, deps.chain)
+  const generate = deps.generate === undefined ? await defaultGenerator(config) : deps.generate
+  const state = new AppState(config, deps.chain, new Narrator(generate, generate ? config.GEMINI_MODEL : null))
   // The investigator runs once at start so the case list is populated for judging.
   state.runAnalysis()
   const directory = new AgentDirectory(deps.ens ?? (await liveEns()))
