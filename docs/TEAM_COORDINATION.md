@@ -20,15 +20,15 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 | ERC-8004 + ENSIP-25 | Omkar | Investigator is agent **#11836** on the Sepolia Identity Registry; `agent-registration[...]` record verified both directions |
 | ENSv2 delegated permission | Omkar | Investigator key may write only its `agent-context`: 1 allowed write, 2 on-chain rejections (`EACUnauthorizedAccountRoles`) |
 | Bloxchain governed account | Omkar | BasicAccount `0x281F96AF02a2dA86B2505D53441694bf3DEDe306` (owner = officer, separate broadcaster and recovery). Registry `0x9bfba648cda3f51d48070b81e34b8976a7d7ef31` bound to it. Roles, per-step permissions and allowlist configured; distributor holds no permission on lab evidence |
+| Bloxchain demonstrations | Omkar | Allowed processor `registerLot` + `commitLabEvidence`; distributor lab-evidence edit **refused by the account** (`SignerNotAuthorized`); investigator request → self-approval refused → officer signs → broadcaster executes. All in `docs/DEPLOYMENTS.md` |
+| Live API for ENS and governance | Omkar | `GET /agents` resolves ENS live; `/agents/:ensName/resolve` and `/capabilities`; `GET /governance` shows the real account, 6 executions with tx hashes and proposal `PROP-ONCHAIN-15`; lot `MC-BLR-2026-001` carries its commitment tx; case shows the officer approval |
 | Frontend app and demo adapter | Danish | See `docs/FRONTEND_INTEGRATION.md` |
 
 ## In progress
 
 | Who | What |
 | --- | --- |
-| Omkar | Bloxchain demos: allowed `registerLot`, rejected distributor `commitLabEvidence`, officer-approved investigator proposal |
-| Omkar | `GET /agents` and `/agents/:ensName/resolve` reading the live ENS records (still the placeholder right now) |
-| Omkar | Real `GET /governance` and governance routes from the governed account |
+| Omkar | Read-only MCP endpoint for the agents, then publish `agent-endpoint[mcp]` once the backend has a public URL |
 | Danish | Switching verify page to call `POST /scans` and live-mode wiring |
 
 ## Blocked / needs a decision
@@ -46,4 +46,6 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 - Contract paths in `FRONTEND_INTEGRATION.md` are implemented as written. The brief's alias paths also exist (`/packages/:id/verify`, `/supply-chain/*`, `/simulation/run`).
 - New: `GET /lots/:id/cartons`, `POST /scans` now also returns `counted` and `notCountedReason`, `GET /packages/:id/qr` (processor/admin), `POST /packages/:id/revoke` (officer/admin).
 - The write endpoints listed as "waiting" in `FRONTEND_INTEGRATION.md` section 2 (record milk, accept batch, and so on) are **not** implemented. The simulation performs those actions itself. Keep those buttons disabled.
-- Contract addresses for `.env`: `VITE_BATCH_REGISTRY_ADDRESS=0x9bfba648cda3f51d48070b81e34b8976a7d7ef31`, `VITE_GOVERNED_ACCOUNT_ADDRESS=0x281F96AF02a2dA86B2505D53441694bf3DEDe306`. `batchRoot(string)` returns zero until the processor demo registers the lot.
+- Contract addresses for `.env`: `VITE_BATCH_REGISTRY_ADDRESS=0x9bfba648cda3f51d48070b81e34b8976a7d7ef31`, `VITE_GOVERNED_ACCOUNT_ADDRESS=0x281F96AF02a2dA86B2505D53441694bf3DEDe306`. `batchRoot("MC-BLR-2026-001")` now returns the committed root; `MC-BLR-2026-002` is not committed.
+- The registry ABI is in `contracts/build/MilkChainRegistry.json`. Its `batchRoot(string) view returns (bytes32)` matches the fragment in `src/config/contracts.ts`. The governed account has no `approveProposal(bytes32)` / `rejectProposal(bytes32)`: approvals are Bloxchain meta-transactions signed by the officer, so that frontend button cannot work as currently written.
+- `GovernanceProposal.onchainId` is the governed-account record id left-padded to 32 bytes (record #15 for the case).
