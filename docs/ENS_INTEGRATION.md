@@ -6,11 +6,13 @@
 
 ```
 milkchain.eth                    owner 0x34684d…   ENSIP-26 agent-context (namespace description)
-├─ processor.milkchain.eth       addr 0x7310E5…    agent-context
-├─ distributor.milkchain.eth     addr 0xa2d756…    agent-context
-├─ retailer.milkchain.eth        addr 0x34684d…    agent-context
-└─ investigator.milkchain.eth    addr 0x12c644…    agent-context + ENSIP-25 agent-registration (ERC-8004 #11836)
+├─ processor.milkchain.eth       addr 0x7310E5…    agent-context, agent-endpoint[mcp]
+├─ distributor.milkchain.eth     addr 0xa2d756…    agent-context, agent-endpoint[mcp]
+├─ retailer.milkchain.eth        addr 0x34684d…    agent-context, agent-endpoint[mcp]
+└─ investigator.milkchain.eth    addr 0x12c644…    agent-context, agent-endpoint[mcp] + ENSIP-25 agent-registration (ERC-8004 #11836)
 ```
+
+(`milkchain.eth` also carries `agent-endpoint[mcp]`.)
 
 - `milkchain.eth` was registered through the **ENSv2** ETH Registrar on Sepolia (commit, 60 s wait, reveal), with its own **Permissioned Resolver** proxy and **UserRegistry** subname registry, both deployed through the ENSv2 Verifiable Factory using the documented salt schemes.
 - Subnames live in that registry. Each agent's own account is the owner of its name and is its `addr` record (agent-owned identity).
@@ -26,6 +28,19 @@ milkchain.eth                    owner 0x34684d…   ENSIP-26 agent-context (nam
 | ERC-7930 | Registry address encoding for the ENSIP-25 key | Unit test reproduces the ENSIP-25 mainnet example byte for byte |
 | ENSv2 Enhanced Access Control | Investigator key holds `ROLE_SET_TEXT` scoped to the `agent-context` key only (`grantSetterRoles`) | 1 allowed write, 2 on-chain rejections with `EACUnauthorizedAccountRoles` |
 
+## Agent discovery (ENS → MCP)
+
+All five names carry `agent-endpoint[mcp] = https://milkchain-api-742778314054.asia-south1.run.app/api/mcp`, the public read-only MCP server on Cloud Run. An outside agent needs nothing but a name:
+
+```
+npm run ens:discover -- investigator.milkchain.eth
+1. ENS investigator.milkchain.eth -> addr 0x12c6…d4D9, agent-context, agent-endpoint[mcp]
+2. Connected to the advertised MCP endpoint -> tools: list_investigations, get_investigation, verify_package, resolve_agent
+3. list_investigations -> MC-CASE-2026-001 risk=high suspect=DIST-014
+```
+
+No URL is hardcoded: the endpoint comes from the on-chain record.
+
 ## Backend API (reads the chain live)
 
 | Endpoint | Behaviour |
@@ -38,7 +53,7 @@ milkchain.eth                    owner 0x34684d…   ENSIP-26 agent-context (nam
 
 - **Sepolia, not mainnet.** Agreed by the team; ENSv2 is not live on mainnet, and the delegated-permission feature exists only in ENSv2.
 - **Resolver roles are per resolver instance, not per name** (ENSv2 design). The `agent-context` grant therefore covers that key on every name this resolver serves. A per-agent resolver would scope it to one name; not done for time.
-- **`agent-endpoint[mcp]` is not set yet.** It must point at a public URL, and the backend is not publicly deployed. A record pointing at localhost would be misleading.
+- **`agent-endpoint[web]` is not set yet.** It needs the frontend's public URL; a localhost link would be misleading.
 - ENSIP-28 was not read; the ENS workshop transcript was not available. The ETHGlobal prize page returned HTTP 403 to automated fetches, so this was built against the ENS docs and ENSIPs directly.
 
 ## Frontend notes (Danish)
