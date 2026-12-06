@@ -9,6 +9,7 @@ import { AGENT_ACCOUNTS, CONTRACTS, PRINCIPALS } from '../integrations/agent-acc
 import { ChainRecords } from '../integrations/chain-records.ts'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { buildMcpServer } from '../mcp/server.ts'
+import { SiweAuth, SiweError, rolesFor } from '../auth/siwe.ts'
 import { submitComplaint } from '../complaints/service.ts'
 import { recordScan } from '../package-identity/scans.ts'
 import { qrLink } from '../package-identity/tokens.ts'
@@ -31,9 +32,31 @@ const upload = multer({
 export function buildRouter(state: AppState, directory: AgentDirectory): Router {
   const r = Router()
   const cfg = state.config
-  const admin = requireRole(cfg, 'administrator')
-  const processorOrAdmin = requireRole(cfg, 'processor')
-  const officerOrAdmin = requireRole(cfg, 'food_safety_officer')
+  const auth = new SiweAuth(cfg.QR_TOKEN_SECRET, cfg.SESSION_TTL_MIN, cfg.SIWE_DOMAIN ?? null)
+  const admin = requireRole(cfg, auth, 'administrator')
+  const processorOrAdmin = requireRole(cfg, auth, 'processor')
+  const officerOrAdmin = requireRole(cfg, auth, 'food_safety_officer')
+
+  /* Sign-In with Ethereum: wallet sessions for privileged actions, no secrets in the browser. */
+  const authLimit = rateLimit({ windowMs: 60_000, max: 30, bucket: 'auth' })
+  r.get('/auth/nonce', authLimit, (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ nonce: auth.issueNonce(), chainId: SEPOLIA_CHAIN_ID, domain: cfg.SIWE_DOMAIN ?? null, expiresInSec: 300 })
+  })
+  r.post('/auth/verify', authLimit, json({ limit: '8kb' }), async (req, res) => {
+    const { message, signature } = z.object({ message: z.string().min(50).max(4000), signature: z.string().regex(/^0x[0-9a-fA-F]+$/) }).parse(req.body)
+    try {
+      const { token, session } = await auth.verify(message, signature as `0x${string}`, req.get('host') ?? '')
+      res.set('Cache-Control', 'no-store').json({ token, address: session.address, roles: session.roles, expiresAt: new Date(session.exp * 1000).toISOString() })
+    } catch (e) {
+      if (e instanceof SiweError) throw new HttpError(e.code === 'rate_limited' ? 429 : 401, e.message, e.code)
+      throw e
+    }
+  })
+  r.get('/auth/session', (req, res) => {
+    const s = auth.read(req.get('authorization')?.replace(/^Bearer\s+/i, '') ?? '')
+    if (!s) throw new HttpError(401, 'No valid session.', 'session_invalid')
+    res.json({ address: s.address, roles: s.roles, expiresAt: new Date(s.exp * 1000).toISOString() })
+  })
   const publicWrite = rateLimit({ windowMs: 60_000, max: 60, bucket: 'public-write' })
   const q = (req: Request) => PageQuery.parse(req.query)
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
@@ -147,9 +170,12 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
   r.get('/participants/by-address/:address', (req, res) => {
     const address = String(req.params.address)
     if (!ADDRESS.test(address)) throw new HttpError(400, 'Invalid address.', 'bad_address')
-    const p = [...state.world.participants.values()].find((x) => x.walletAddress?.toLowerCase() === address.toLowerCase())
-    // No wallets are bound to simulated participants yet; an unknown address has no roles.
-    res.json({ address, participantId: p?.id ?? null, roles: p ? [p.role] : [], displayName: p?.name ?? null })
+    // Same address → role rule as wallet sign-in. This only tells the UI which screens to show;
+    // privileged calls still need a signed session (POST /auth/verify).
+    const apiRoles = rolesFor(address as `0x${string}`)
+    const participantId = apiRoles.includes('processor') ? 'PROC-01' : null
+    const displayName = apiRoles.includes('food_safety_officer') ? 'Food-safety officer (simulated)' : participantId ? state.world.participant(participantId).name : null
+    res.json({ address, participantId, roles: apiRoles.filter((r) => r !== 'administrator'), displayName })
   })
   r.get('/participants', (req, res) => {
     const { page, pageSize } = q(req)
