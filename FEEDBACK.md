@@ -37,6 +37,14 @@ Feedback from building the Milk Chain backend integrations on Ethereum Sepolia (
 3. **Discovering current addresses.** The ENSv2 Sepolia table on the deployments page was the only reliable source; a machine-readable file (like Bloxchain's catalog) would remove copy-paste risk.
 4. **ENSIP-26 endpoint records need a public URL.** We did not publish `agent-endpoint[mcp]` because a localhost URL would be misleading. Guidance on staging / testnet endpoints would help.
 
+## Frontend integration (Danish)
+
+Points from wiring the browser app to the same Sepolia deployments.
+
+1. **Bloxchain refusals disappear behind wagmi's receipt hook.** `useWaitForTransactionReceipt` (wagmi `waitForTransactionReceipt`) throws when a receipt is `reverted`, so the two policy refusals first showed as "not found on chain". Reading them with viem's `getTransactionReceipt` returns the reverted receipt as it is. Since a refusal is the evidence a governed account exists to produce, a short note in the Bloxchain docs on presenting refused records in a UI (outer receipt reverted, or inner record `FAILED`) would help frontend developers.
+2. **An approval button needs a browser example.** The officer's approval is a meta-transaction signed by the officer's wallet. We did not find an example of producing that signature from an injected browser wallet, so the app shows governance read-only rather than offer a button we could not back. An SDK example for that step would let dApps offer approval directly.
+3. **Two Universal Resolvers on Sepolia.** viem's built-in Sepolia `ensUniversalResolver` is `0xeeee…eeee`, while the ENSv2 docs use `0x24e1d8e068620b647ca097f961a61055f4f42d72`. Both returned the same records for our names, but it was unclear which a new app should use, so we pass the ENSv2 address explicitly to match the backend.
+
 ## General
 
 - Both ETHGlobal prize pages returned HTTP 403 to automated fetches, so an AI-assisted build could not read the qualification text directly.

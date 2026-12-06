@@ -26,13 +26,20 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 | ENS → MCP discovery | Omkar | `agent-endpoint[mcp]` on all five names; `npm run ens:discover` goes from a name to a live MCP query |
 | Wallet sign-in (SIWE) | Omkar | `GET /auth/nonce`, `POST /auth/verify`, `GET /auth/session`; officer and processor wallets get roles. Frontend signing step not wired yet |
 | Frontend app and demo adapter | Danish | See `docs/FRONTEND_INTEGRATION.md` |
+| Live scan recording | Danish | Verify page posts `POST /scans` with the QR `?t=` token unchanged and a per-browser `sessionId`; shows counted / not counted with `notCountedReason`; nothing is posted without a token; location only after "Add my location" |
+| ENS directory on standard records | Danish | Reads `agent-context`, `agent-endpoint[mcp]`, `agent-endpoint[web]` and the ENSIP-25 `agent-registration[…][11836]` key through the ENSv2 Universal Resolver `0x24e1…2d72`; `com.milkchain.*` removed |
+| Governance view on the real account | Danish | Approve/reject buttons removed (no `approveProposal` on the account). Executions shown as executed on-chain / refused by policy on-chain / refused by app / demo, each receipt re-read from Sepolia; refusals shown as "Refused by policy", not errors |
+| Gemini labelling | Danish | Case text labelled "AI-written from cited records" when `narrative.source === "gemini"`, with cited records and the deterministic text alongside |
+| Counterfeit Lab isolation | Danish | Demo-only: not rendered in live builds and the live adapter refuses its simulated scans |
+| Judge walkthrough on live builds | Danish | `/demo/judge` switches only that tab to the labelled demo dataset ("Leave demo" returns to live) |
+| Frontend on Google Cloud Run | Danish | Service `milkchain-frontend`, `asia-south1`, public HTTPS. Container: Vite build + nginx (`Dockerfile`, `deploy/nginx/`) |
 
 ## In progress
 
 | Who | What |
 | --- | --- |
 | Omkar | Live integration check with the frontend in live mode; publish `agent-endpoint[web]` and set `SIWE_DOMAIN` / CORS once the frontend URL is known |
-| Danish | Switching verify page to call `POST /scans` and live-mode wiring |
+| Danish | Demo video, README and submission write-up (including the Bloxchain Builder Feedback Form) |
 
 ## Blocked / needs a decision
 
@@ -43,6 +50,26 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 | ENS and ParticleCS workshop transcripts | Danish | Not in the repository. Integrations were built from the official ENS and Bloxchain docs instead |
 | Frontend URL | Danish | Needed for CORS, `SIWE_DOMAIN`, QR links (`PUBLIC_APP_URL`) and the ENS `agent-endpoint[web]` record |
 | Wallet sign-in in the UI | Danish | Backend SIWE is live (`docs/API.md` "Wallet sign-in"). Optional: only needed if officer actions are shown in the app |
+
+## Danish update (6 December 2026) on the blocked items above
+
+| Item | Status |
+| --- | --- |
+| Forward the QR token in `POST /scans` | Done. The live Counterfeit Lab is not used: the lab stays demo-only so it never writes synthetic scans to the live backend |
+| ENS text keys | Done: standard ENSIP-26 / ENSIP-25 keys through the ENSv2 Universal Resolver |
+| Frontend URL | `https://milkchain-frontend-742778314054.asia-south1.run.app`. **Omkar:** please add it to `CORS_ORIGINS` (keep the localhost entries), set `PUBLIC_APP_URL` to it and `SIWE_DOMAIN` to `milkchain-frontend-742778314054.asia-south1.run.app`, then publish `agent-endpoint[web]` |
+| Judge QR codes | Needed from Omkar: token-bearing links from the deployed server for `MC-PKG-000002`, `000004`, `000005`, `000006`, `000008` (genuine) and `000003` (copied identity). Pasting one into Package Identity puts its token on the 3D pack's QR |
+| Wallet sign-in in the UI | Not built. No privileged action is performed from the frontend; listed as future work |
+| Workshop transcripts | Not available on our side either |
+
+## Ownership
+
+| Danish | Omkar |
+| --- | --- |
+| Frontend, consumer PWA, QR verification UX, Package Identity interface | Backend API, QR token generation, scan event processing, duplicate detection |
+| ENS directory presentation, governance interface | Investigation agents, ENS registrations and resolver records |
+| Cloud Run frontend deployment | Bloxchain contracts and governed account, allowed/rejected transaction evidence |
+| Demo video, README and submission preparation | |
 
 ## Interface changes to know about
 

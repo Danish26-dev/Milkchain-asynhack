@@ -4,142 +4,203 @@
 
 *Know Your Milk. Trace Every Link.*
 
-Milk Chain lets consumers verify their dairy products and helps authorities identify where suspicious products enter the supply chain.
+| | |
+| --- | --- |
+| **Live app** | https://milkchain-frontend-742778314054.asia-south1.run.app |
+| **Judge walkthrough** | https://milkchain-frontend-742778314054.asia-south1.run.app/demo/judge |
+| **Backend API** | https://milkchain-api-742778314054.asia-south1.run.app/api ([backend README](./backend/README.md), [API reference](./docs/API.md)) |
+| **Network** | Ethereum Sepolia (chain id 11155111) |
+| **Demo video** | *To be added before submission* |
+| **Builder feedback** | [`FEEDBACK.md`](./FEEDBACK.md) |
 
-This repository holds the **frontend**: the landing page, the consumer PWA and the supply-chain / authority dApp. The backend, agents, ENS registration and Bloxchain contracts are owned by Omkar and integrated through the contract in [`docs/FRONTEND_INTEGRATION.md`](./docs/FRONTEND_INTEGRATION.md).
+## The problem
 
-| Experience | Route | Who | Wallet |
-| --- | --- | --- | --- |
-| Landing page | `/` | Everyone | No |
-| Consumer PWA | `/consumer/*`, `/verify/:packageId` | Shoppers | **No** |
-| Supply-chain & authority dApp | `/app/*` | Participants, food-safety officers | Yes, Ethereum Sepolia |
+Packaged milk is sold with a printed identity that nobody checks. A counterfeiter can copy a genuine pack's QR code onto fake stock, and the copy looks perfect. When shoppers complain, the reports are scattered, and the authorities cannot tell where in the chain the fake product entered.
 
-## Consumer PWA
+## The solution
 
-Installable, mobile-first, works offline. Scan → verify → trace → report.
+Every pack gets a unique identity, committed in a Merkle tree whose root is recorded on-chain. A shopper scans the QR with no wallet and no account. The app shows the pack's recorded journey and proof, and records the scan. Because one physical pack is normally verified by one phone, the same identity verified by separate devices far apart is a strong sign that its QR has been copied. A Master Investigation Agent correlates those signals with complaints and shipment records into an evidence-cited lead. Sensitive follow-up actions go through a **Bloxchain governed account**, where an authorised food-safety officer must approve and the contract refuses anyone else. Agents have human-readable, verifiable **ENS** identities.
 
-- **Scan** (`/consumer/scan`): camera QR scanning with rear-camera preference, camera switching, torch and manual ID entry. Non-Milk-Chain codes are rejected.
-- **Verify** (`/verify/:packageId`): green / yellow / red identity status, product details, an eight-stage journey (farm to consumer) with expandable evidence, lab test results shown **separately** from identity, and independent checks for identity, batch, Merkle proof, on-chain commitment, history and duplicate scans.
-- **Report** (`/consumer/complaints/new/:packageId`): prefilled product data, six categories, opt-in approximate location (rounded to ~1 km), photo and invoice. Drafts autosave to IndexedDB, queue while offline and submit when the connection returns.
-- **Track** (`/consumer/complaints/:id`), **History**, **Profile** (install, local data deletion).
+Milk Chain produces investigation leads. It never declares a business guilty, and it does not file complaints with any authority.
 
-## dApp
+## Architecture
 
-RainbowKit + wagmi + viem on **Ethereum Sepolia**.
-
-- **Overview**: intelligence dashboard (backend metrics and charts) and role dashboards for farmer, collection centre, processor, distributor and retailer.
-- **Supply network**: Leaflet map of simulated Bengaluru participants, shipments and risk clusters; participant directory.
-- **Production / distribution**: milk batches with test evidence, production lots with reconciliation and on-chain root read, package identity lookup, shipments, inventory, retailers.
-- **Intelligence**: investigation command centre, twelve-part case detail, Master Investigation Agent profile.
-- **Web3**: ENS agent directory (live on-chain resolution), Bloxchain governance (wallet approval of agent proposals), on-chain activity explorer.
-
-Roles come only from the backend for the connected address. Demo mode offers a *preview role* that changes the view and grants no permission.
-
-## MOO — the judge walkthrough
-
-Open **`/demo/judge`**. MOO, an original procedural 3D cow (Three.js + React Three Fiber, no external model), enters from the lower right, says hello and offers a guided tour. The tour drives the real application through seven stages, from the Bengaluru network to ENS and governance, spotlighting real interface elements (`data-moo-target`) and waiting for the judge to try each interaction:
-
-| Stage | Route | The judge… |
-| --- | --- | --- |
-| 1 Dairy Journey | `/app/network?trace=…` | watches a batch travel its recorded route; selects the processor |
-| 2 Product Identity | `/app/batches/MC-BLR-2026-001` | sees packages join cartons; picks a package |
-| 3 Consumer Verification | `/verify/:packageId` | reviews identity vs. lab evidence; expands a journey step |
-| 4 Counterfeit Detection | same page | runs the copied-QR simulation (repeat visit vs. second device) |
-| 5 Consumer Feedback | `/consumer/complaints/new/:packageId` | files a sample report |
-| 6 AI Investigation | `/app/investigations/MC-INV-001` | follows the correlation and the case report |
-| 7 Identity & Governance | `/app/agents`, `/app/governance` | inspects ENS resolution and permission-controlled actions |
-
-Progress persists in `localStorage`. After the tour, a small MOO launcher offers route-aware suggestions. **Reset demo** clears the tour, on-device reports and simulated scans. MOO and Three.js are downloaded only on devices that open `/demo/judge`; consumers never load them. Without WebGL (or with `?webgl=0`) MOO is drawn as SVG, and with reduced motion the animations stop.
-
-## Scan a pack from your phone
-
-**Package Identity** (`/app/packages`) shows each package as a 3D milk pouch. Click the pouch to turn it over: the back carries the package's real verification QR (`<origin>/verify/MC-PKG-…`), the same link format the backend prints and the Milk Chain app scanner reads.
-
-A phone cannot open `localhost`, and phone browsers only allow the in-app camera on HTTPS. To scan from a phone on the same Wi-Fi:
-
-```bash
-npm run dev:phone      # dev server on your network over HTTPS (self-signed certificate)
-npm run preview:phone  # same, for the production build
+```mermaid
+flowchart LR
+  subgraph Browser
+    PWA["Consumer PWA<br/>scan · verify · report<br/>(no wallet)"]
+    DAPP["Authority dApp<br/>network · investigations<br/>ENS · governance"]
+  end
+  subgraph GCP["Google Cloud Run · asia-south1"]
+    FE["milkchain-frontend<br/>nginx + static Vite build"]
+    API["milkchain-api<br/>Express · simulation · detection<br/>investigator · MCP · SIWE"]
+    GEM["Gemini on Vertex AI<br/>(citation-guarded narration)"]
+  end
+  subgraph Sepolia["Ethereum Sepolia"]
+    REG["MilkChainRegistry<br/>lot roots · lab evidence · proposals"]
+    ACC["Bloxchain BasicAccount<br/>governed account"]
+    ENS["ENSv2<br/>milkchain.eth + agent names"]
+    ID["ERC-8004 Identity Registry<br/>agent #11836"]
+  end
+  FE -- serves --> PWA & DAPP
+  PWA -- "GET verification · POST /scans · complaints" --> API
+  DAPP -- "REST" --> API
+  API --> GEM
+  ACC -- "only caller" --> REG
+  API -- "reads receipts, roles, roots" --> Sepolia
+  PWA -- "batchRoot()" --> REG
+  DAPP -- "Universal Resolver · receipts" --> ENS & ACC
+  ENS -. ENSIP-25 .- ID
 ```
 
-Open the app on your computer as usual. The QR switches to your computer's Wi-Fi address automatically. On the phone, accept the certificate warning once, then either point the camera app at the QR or open `/consumer/scan` and scan from the Milk Chain app. Set `VITE_PUBLIC_APP_URL` to print a different origin, for example a deployed URL. In live mode real packs also carry a secret `?t=` token that only the backend can derive, so print those from `GET /packages/:id/qr`.
+The browser never trusts the backend's word for anything on-chain: it re-checks the Merkle proof on the device, reads the lot root from the registry, resolves ENS names itself and re-reads every governance transaction receipt from Sepolia.
 
-## Demo mode and live mode
+## Supply-chain workflow
 
-| | `VITE_APP_MODE=demo` (default) | `VITE_APP_MODE=live` |
+1. **Farm → collection centre:** milk batches are recorded with (simulated) laboratory evidence. A failing batch is rejected.
+2. **Processor:** accepted batches become a production lot. Each pack gets an identity (`MC-PKG-…`) and an HMAC QR token. The lot's Merkle root is committed on-chain through the governed account.
+3. **Distributor → retailer:** cartons move under recorded custody.
+4. **Consumer:** scans the QR. The verify page checks identity, journey, proof and on-chain commitment, and records the scan with the QR's token. Repeat visits from one phone count once.
+5. **Detection:** separate devices verifying one identity far apart mark it *suspicious*. Complaints are linked to the case.
+6. **Investigation:** the agent writes an evidence-cited lead and recommends physical checks. Any sensitive action needs the officer's on-chain approval.
+
+## Integrations
+
+### Bloxchain (governed account)
+
+| | |
+| --- | --- |
+| Packages | `@bloxchain/contracts` 2.0.0 and `@bloxchain/sdk` 2.0.2 (latest), official deployment addresses read from the package |
+| Governed account | BasicAccount [`0x281F96AF02a2dA86B2505D53441694bf3DEDe306`](https://sepolia.etherscan.io/address/0x281F96AF02a2dA86B2505D53441694bf3DEDe306), minted through the official BasicFactory ([tx](https://sepolia.etherscan.io/tx/0xceb6287f91ecfbbfd77d8ec2189cb23c7da25e526cc4af5df0eaceef299bf205)) |
+| Target contract | MilkChainRegistry [`0x9bfba648cda3f51d48070b81e34b8976a7d7ef31`](https://sepolia.etherscan.io/address/0x9bfba648cda3f51d48070b81e34b8976a7d7ef31), callable only by the governed account |
+| Principals | Owner = food-safety officer, separate broadcaster and recovery; processor, distributor and investigator agents hold request-only custom roles |
+
+On-chain enforcement, shown in the app under **Governance** with each receipt re-read from Sepolia:
+
+| Operation | Outcome | Transaction |
 | --- | --- | --- |
-| Data | Labelled synthetic Bengaluru fixtures, served in the browser | Omkar's backend (`VITE_API_BASE_URL`) |
-| Sends data | Never | Yes, to the Milk Chain backend |
-| On-chain | Nothing is on-chain; records are tagged *Demo* | Real contracts, ENS and receipts |
-| Failure | — | Explicit error; **no fallback** to demo data |
+| Processor agent registers lot `MC-BLR-2026-001` | Allowed, executed | [0xfcc59cf7…e54f](https://sepolia.etherscan.io/tx/0xfcc59cf7479be589d92b8606cc45b2e480017e7c00c7bfcb8e598085b063e54f) |
+| Processor agent commits lab evidence hash | Allowed, executed | [0x75b94ad5…8ff1](https://sepolia.etherscan.io/tx/0x75b94ad5fbeefee1d8568010493071a32f66731fbdc0fbff127692d051818ff1) |
+| Distributor agent tries to modify lab evidence | **Refused by policy** (`SignerNotAuthorized`) | [0x3200bec3…1934](https://sepolia.etherscan.io/tx/0x3200bec39f3919a12b59f038565f662177e49651f0f6ec21777dd64a17011934) |
+| Investigator agent tries to approve its own proposal | **Refused by policy** (`SignerNotAuthorized`) | [0x0c2b5c94…73ba](https://sepolia.etherscan.io/tx/0x0c2b5c944a79422ab943a2d87736e42187aa4f252d3d7eaf2954685c67ba73ba) |
+| Investigator requests an investigation action for `MC-CASE-2026-001` | Requested | [0x53af65f4…571c](https://sepolia.etherscan.io/tx/0x53af65f473d70c37cdf7e44cfdbecbb779b9bef5a74a438abde9da93f135571c) |
+| Officer approval executed by the broadcaster | Approved, executed | [0xfb461aa8…7cb2](https://sepolia.etherscan.io/tx/0xfb461aa870cd6d1516f6173f6844e3b467c1a0822640cb02d5d640e70fef7cb2) |
 
-Demo package IDs: `MC-PKG-008912` (verified), `MC-PKG-004417` (copied QR, suspicious), `MC-PKG-013377` (revoked), `MC-PKG-999999` (unknown).
+The refused transactions are mined and reverted on purpose: that revert is the account enforcing its permissions. Approval is a meta-transaction signed in the officer's own wallet, so the app has no approve button. Every address and transaction, including failed attempts, is in [`docs/DEPLOYMENTS.md`](./docs/DEPLOYMENTS.md).
 
-## What is real today, and what is simulated
+### ENS (ENSv2 on Sepolia)
 
-**Working now (no backend needed):**
+- `milkchain.eth` registered on ENSv2 ([tx](https://sepolia.etherscan.io/tx/0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d)), with agent names `processor`, `distributor`, `retailer` and `investigator.milkchain.eth`.
+- Each name carries `addr` and the ENSIP-26 records `agent-context` and `agent-endpoint[mcp]` (the public MCP server).
+- `investigator.milkchain.eth` is ERC-8004 agent **#11836** ([registration tx](https://sepolia.etherscan.io/tx/0x37d620e4e0a0940170db48fc0adbbec7efd9f29272b3640fc1ee587f52ffc90e)), linked both ways with the ENSIP-25 `agent-registration[…][11836]` record.
+- The **ENS Agent Directory** resolves every name in the browser through the ENSv2 Universal Resolver `0x24e1d8e068620b647ca097f961a61055f4f42d72`. A name is shown as resolved only when the chain returns it, and missing records are labelled as missing.
 
-- PWA install, service worker, offline app shell, offline complaint drafts with automatic submission on reconnect.
-- Camera QR scanning and payload validation.
-- Device-side Merkle inclusion-proof verification (real keccak math; demo roots are synthetic).
-- Wallet connection, account details, balance and network switching on Sepolia.
-- Live ENS resolution of agent names through the ENS Universal Resolver. Today they correctly show *Not registered on Sepolia*.
+Details: [`docs/ENS_INTEGRATION.md`](./docs/ENS_INTEGRATION.md) and [`docs/BLOXCHAIN_INTEGRATION.md`](./docs/BLOXCHAIN_INTEGRATION.md).
 
-**Simulated (demo fixtures, clearly labelled):** all participants, batches, lots, shipments, complaints, investigations, governance proposals and execution results, activity and metrics. No relation to KMF, Nandini or FSSAI.
+## What is real, and what is simulated
 
-**Waiting on Omkar:** backend endpoints, write endpoints and authentication, ENS registration and records, batch registry and governed-account addresses and ABIs, real transaction hashes. See [`docs/FRONTEND_INTEGRATION.md`](./docs/FRONTEND_INTEGRATION.md).
+| Real | Simulated |
+| --- | --- |
+| Sepolia contracts, governed account, allowed and refused transactions | The Bengaluru participants, milk batches, laboratory results, shipments and complaints (deterministic simulation; no relation to KMF, Nandini or FSSAI) |
+| ENS names, records and the ERC-8004 registration | The **Counterfeit Lab** on the verify page, which runs only in demo mode |
+| Package identities, QR tokens, Merkle proofs and the lot-root commitment | |
+| Scan recording, duplicate detection and the evidence-cited investigation; Gemini narration labelled "AI-written from cited records" | |
 
-## Getting started
+## Using the app
+
+| Experience | Route | Wallet |
+| --- | --- | --- |
+| Landing page | `/` | No |
+| Consumer PWA | `/consumer/home`, `/consumer/scan`, `/verify/:packageId` | **No** |
+| Authority dApp | `/app/*` | Optional (Sepolia), read-only |
+| Judge walkthrough | `/demo/judge` | No |
+
+**Verify a package.** Open `/verify/MC-PKG-000002` (genuine) or `/verify/MC-PKG-000003` (copied identity). A scan is recorded and **counts** only when the page is opened from a real QR carrying its `?t=` token, as issued by the backend. Without a token the page says the scan was not recorded; with a wrong token the backend marks the identity invalid and the scan not counted. Location is attached only after **Add my location**.
+
+**Package Identity** (`/app/packages`) shows each package as a 3D milk pouch with its verification QR on the back. Paste a backend-issued verification link to put its token on the pack.
+
+**Judge walkthrough** (`/demo/judge`): MOO, an original procedural 3D cow, guides judges through seven stages (network, production batch, consumer verification, counterfeit detection, consumer feedback, AI investigation, identity and governance). On the live site, opening it switches only that browser tab to the labelled demo dataset; **Leave demo** in the banner returns to live data.
+
+## Technology
+
+| Area | Stack |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 7, React Router, TanStack Query, Zod, Framer Motion, vite-plugin-pwa (Workbox) |
+| Web3 | viem, wagmi, RainbowKit, ENSv2 Universal Resolver |
+| 3D and maps | Three.js and React Three Fiber (landing hero, MOO), Leaflet |
+| Backend (Omkar) | Node, Express, Zod, viem, `@bloxchain/sdk`, MCP TypeScript SDK, Google Gen AI SDK (Gemini on Vertex AI) |
+| Hosting | Google Cloud Run (`asia-south1`), Artifact Registry, Cloud Build, Secret Manager (backend secrets) |
+
+## Setup
 
 ```bash
 npm install
-cp .env.example .env.local   # optional; defaults to demo mode
+cp .env.example .env.local   # optional; without it the app runs in demo mode
 npm run dev                  # http://localhost:5173
 ```
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Development server (service worker disabled) |
-| `npm run build` | Type-check and production build to `dist/` (includes the service worker) |
-| `npm run preview` | Serve the production build; use this to test the PWA and offline mode |
-| `npm run typecheck` | TypeScript only |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests (proofs, QR parsing, fixture contract conformance) |
+| `npm run dev` | Development server |
+| `npm run dev:phone` | Development server on your Wi-Fi over HTTPS, so a phone can open the pack QR and use the camera |
+| `npm run build` / `npm run preview` | Production build with the service worker, and a local server for it |
+| `npm run typecheck`, `npm run lint`, `npm test` | TypeScript, ESLint, Vitest |
 
-Append `?webgl=0` to the landing page URL to preview the non-WebGL hero fallback. Camera scanning needs HTTPS or `localhost`.
+The backend runs separately: see [`backend/README.md`](./backend/README.md).
 
-When deploying, serve `index.html` for unknown paths (SPA fallback) so deep links such as `/verify/MC-PKG-008912` work.
+### Environment
+
+Every `VITE_*` value is compiled into the browser bundle and is **public**. Never put a key or secret in one; backend secrets live in Google Secret Manager.
+
+| Variable | Live value |
+| --- | --- |
+| `VITE_APP_MODE` | `live` (`demo` uses labelled in-browser fixtures and sends nothing) |
+| `VITE_API_BASE_URL` | `https://milkchain-api-742778314054.asia-south1.run.app/api` |
+| `VITE_PUBLIC_APP_URL` | `https://milkchain-frontend-742778314054.asia-south1.run.app` (origin printed in QR codes) |
+| `VITE_CHAIN_ID` | `11155111` |
+| `VITE_BATCH_REGISTRY_ADDRESS` | `0x9bfba648cda3f51d48070b81e34b8976a7d7ef31` |
+| `VITE_GOVERNED_ACCOUNT_ADDRESS` | `0x281F96AF02a2dA86B2505D53441694bf3DEDe306` |
+| `VITE_ENS_UNIVERSAL_RESOLVER` | `0x24e1d8e068620b647ca097f961a61055f4f42d72` |
+
+In live mode a failing backend shows an explicit error. The app never falls back to demo data on its own.
+
+### Deploying the frontend
+
+The [`Dockerfile`](./Dockerfile) builds the app with the live values above as build arguments and serves it with nginx on Cloud Run's `PORT`, with SPA fallback for deep links, immutable caching for hashed assets and no caching for `index.html`, the service worker and the manifest.
+
+```bash
+gcloud run deploy milkchain-frontend --source . --project milkyway-515410 \
+  --region asia-south1 --allow-unauthenticated --port 8080
+```
 
 ## Project structure
 
 ```
 src/
-  app/          Router, query client, route errors
-  components/   Shared UI kit, proof components, journey timeline, map, icons
-  config/       Environment, chain, proposed contract interfaces
+  app/          Router, root layout, route errors
+  components/   UI kit, proof components, journey timeline, map, 3D milk pack
+  config/       Environment, chain, contract interfaces
   features/
-    consumer/   Consumer PWA screens and offline draft sync
-    app/        dApp shell, session, wallet UI and every dApp page
-  hooks/        Online status, proof checks
-  lib/          Merkle verification, QR payload parsing, formatting, PWA install
-  services/     API contract, live and demo adapters, IndexedDB
-  sections/     Landing-page sections
-  styles/       Design tokens and global styles
-docs/
-  FRONTEND_INTEGRATION.md   Everything the frontend needs from the backend and contracts
+    consumer/   Consumer PWA: scan, verify, scan recording, complaints, Counterfeit Lab (demo)
+    app/        dApp: network, batches, packages, investigations, ENS directory, governance, activity
+    guide/      MOO and the judge walkthrough
+  lib/          Merkle verification, QR payloads and links, ENS agent keys, scan session
+  services/     API contract (Zod), live and demo adapters, IndexedDB
+backend/        Omkar's backend (see backend/README.md)
+contracts/      MilkChainRegistry and its build
+deploy/nginx/   Frontend web server configuration
+docs/           API, architecture, data model, ENS, Bloxchain, deployments, team board
 ```
+
+## Team
+
+| Danish | Omkar |
+| --- | --- |
+| Frontend, consumer PWA, QR verification, ENS and governance presentation, Cloud Run frontend, demo video, submission | Backend API, QR tokens, scan processing, duplicate detection, investigation agents, ENS, Bloxchain contracts and governed account |
 
 ## Brand
 
-| Colour | Hex |
-| --- | --- |
-| Cobalt Blue | `#1546D9` |
-| Sun Yellow | `#F9B318` |
-| Warm Beige | `#EDECE6` |
-| Deep Navy | `#101C36` |
-| White | `#FFFFFF` |
-
-The logo lives in `public/brand/` (`milkchain-logo.png` is the full-resolution source; the UI uses `milkchain-logo-128.png`). Favicons, PWA icons and the Open Graph image are generated from it.
+Cobalt Blue `#1546D9`, Sun Yellow `#F9B318`, Warm Beige `#EDECE6`, Deep Navy `#101C36`, White `#FFFFFF`. The logo is in `public/brand/`.
 
 ## License
 
