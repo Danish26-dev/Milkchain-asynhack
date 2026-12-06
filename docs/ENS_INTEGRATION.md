@@ -80,7 +80,7 @@ Joining the fleet gives identity and discovery, not authority. `lab.milkchain.et
 
 - **Sepolia, not mainnet.** Agreed by the team; ENSv2 is not live on mainnet, and the delegated-permission feature exists only in ENSv2.
 - **Resolver roles are per resolver instance, not per name** (ENSv2 design). The `agent-context` grant therefore covers that key on every name this resolver serves. A per-agent resolver would scope it to one name; not done for time.
-- **`agent-endpoint[web]` is not set yet.** It needs the frontend's public URL; a localhost link would be misleading.
+- **`agent-endpoint[web]`** points every name at the live app, `https://milkchain-frontend-742778314054.asia-south1.run.app` (6 Sepolia txs, one per name, in `deployments.json`).
 - **Event scan, not an indexer.** Discovery reads registry logs over RPC from one block. That suits a fleet of a few names; a large fleet would use the ENS subgraph.
 - **Payment preference is published and served, not yet used to pay.** No agent in this demo charges for its work.
 - Built against the ENS docs and ENSIPs directly; the ETHGlobal prize page returned HTTP 403 to automated fetches.

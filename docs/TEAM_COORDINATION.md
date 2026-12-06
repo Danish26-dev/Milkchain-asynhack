@@ -41,7 +41,7 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 
 | Who | What |
 | --- | --- |
-| Omkar | Live integration check with the frontend in live mode; publish `agent-endpoint[web]` and set `SIWE_DOMAIN` / CORS once the frontend URL is known |
+| Omkar | Done: `agent-endpoint[web]` published on all six names, `SIWE_DOMAIN` / CORS / `PUBLIC_APP_URL` set to the live frontend (API revision 00008), live checks pass against frontend revision `00005-92r` |
 | Danish | Demo video, README and submission write-up (including the Bloxchain Builder Feedback Form) |
 
 ## Blocked / needs a decision

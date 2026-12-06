@@ -54,7 +54,7 @@ const set = explicit.length
   : [...picks, copied, ...(uncommitted ? [uncommitted] : [])]
 
 mkdirSync(outDir, { recursive: true })
-let md = `# Judge QR set (generated from ${base})\n\n**Private: contains QR tokens. Do not commit or post publicly.**\n\nScan with the Milk Chain in-app scanner. The link host is the server's PUBLIC_APP_URL; once the frontend has a public URL these are regenerated so a phone camera opens them directly.\n\n| Package | What it shows | Lot | Retailer | Status now |\n| --- | --- | --- | --- | --- |\n`
+let md = `# Judge QR set (generated from ${base})\n\n**Private: contains QR tokens. Do not commit or post publicly.**\n\nLinks use the server's PUBLIC_APP_URL (the production frontend), so a phone's normal camera app opens them directly. Each phone that opens a genuine link counts as one device; POST /simulation/reset (admin) undoes rehearsal scans.\n\n| Package | What it shows | Lot | Retailer | Status now |\n| --- | --- | --- | --- | --- |\n`
 for (const p of set) {
   const what = { genuine: 'Genuine pack, lot committed on-chain: first scan = verified + ON-CHAIN VERIFIED', copied: 'Copied identity (seeded counterfeit): suspicious, linked to MC-CASE-2026-001', 'uncommitted-lot': 'Genuine pack from a lot NOT committed on-chain: verified, but no on-chain badge' }[p.role]
   md += `| \`${p.id}\` | ${what} | ${links.get(p.id).lotId} | ${p.v.retailer?.name ?? '-'} (${p.v.retailer?.area ?? '-'}) | ${p.v.status} |\n`
