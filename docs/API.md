@@ -2,7 +2,9 @@
 
 **Owner:** Omkar. **Consumer:** Danish (frontend). Source of truth for response shapes is the frontend Zod contract in `src/services/api/schemas.ts`; `backend/tests/contract.test.ts` imports those schemas and validates every endpoint against them, so a drift fails the test run.
 
-- **Base URL (local):** `http://localhost:8787/api` → set `VITE_API_BASE_URL=http://localhost:8787/api`
+- **Base URL (public, Cloud Run, Mumbai):** `https://milkchain-api-742778314054.asia-south1.run.app/api` → set `VITE_API_BASE_URL` to it. HTTPS, so it works from phones.
+- **Base URL (local):** `http://localhost:8787/api`
+- **The deployed server has its own QR token secret**, so QR links for scanning against it must come from it (`POST /packages/generate` or `GET /packages/:id/qr`, processor role). Tokens from a local server do not work there, and the reverse.
 - **Format:** JSON. Timestamps are ISO-8601 UTC.
 - **Mode:** the whole dataset is a deterministic **simulation** (Bengaluru, fictional participants). Every record has `provenance: "offchain"` until a real transaction exists. Nothing is marked `onchain` without a `chainRef`.
 - **Run:** `cd backend && npm install && npm start` (see "Local run" below).
@@ -14,9 +16,25 @@
 | Pagination | `?page=1&pageSize=20` (max 100) → `{ items, page, pageSize, total }` |
 | Errors | Non-2xx → `{ "message": string, "code": string, "issues"?: [{ path, message }] }` |
 | Status codes | `400` validation, `401` no credentials, `403` wrong role, `404` not found, `409` conflict, `413` upload too large, `429` rate limited, `500` internal |
-| Auth | Public reads and consumer writes need no credentials. Privileged endpoints need `Authorization: Bearer <key>` or `X-API-Key`. Keys are **interim** and will be replaced by wallet sign-in (SIWE); final authority for sensitive operations is the on-chain governed account. |
+| Auth | Public reads and consumer writes need no credentials. Privileged endpoints need `Authorization: Bearer <credential>`, where the credential is either a **wallet session token** from Sign-In with Ethereum (see "Wallet sign-in") or an interim operator API key (scripts only; never in the browser). Final authority for sensitive operations is the on-chain governed account. |
 | Roles | `administrator` (everything below), `food_safety_officer`, `processor` |
 | Rate limit | Public writes: 60 requests/minute/IP → `429` + `Retry-After` |
+
+## Wallet sign-in (SIWE, EIP-4361)
+
+| Method & path | Notes |
+| --- | --- |
+| `GET /auth/nonce` | `{ nonce, chainId: 11155111, domain, expiresInSec: 300 }`. One-time, 5 minutes. 30/min/IP |
+| `POST /auth/verify` | Body `{ message, signature }`. Returns `{ token, address, roles, expiresAt }` (session 120 min) |
+| `GET /auth/session` | With `Authorization: Bearer <token>`: `{ address, roles, expiresAt }`, or `401` |
+
+Frontend flow (viem): `createSiweMessage({ address, chainId: 11155111, domain: window.location.host, nonce, uri: window.location.origin, version: '1', statement: 'Sign in to Milk Chain' })` → `walletClient.signMessage({ message })` → `POST /auth/verify` → send `Authorization: Bearer <token>` on privileged calls.
+
+- The message `domain` must equal the server's `SIWE_DOMAIN` (currently `localhost:5173`; it is set to the deployed frontend host once that exists). Chain must be Sepolia. A nonce works once.
+- **Roles come from the address, never from the client:** officer wallet `0xF6685311B02a995eBC561be3B38c2E3e9B8C1Ef9` → `food_safety_officer`; processor agent `0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726` → `processor`. Any other wallet signs in with `roles: []` and gets `403` on privileged endpoints. `administrator` is never granted by wallet sign-in.
+- Errors: `401` with `code` `bad_message`, `domain_mismatch`, `wrong_chain`, `bad_nonce`, `expired`, `bad_signature`, `session_invalid`.
+- Only regular wallets (EOA) are supported; smart-contract wallets (ERC-1271) are not.
+- `GET /participants/by-address/:address` uses the same address → role rule, so the UI can choose screens before sign-in.
 
 ## Verification and scans
 
@@ -110,6 +128,15 @@ Validation errors return `400` with `issues[].path` (for example `description`).
 
 Every sentence in `reasoning` cites record IDs (`SCAN-…`, `CMP-…`, `MC-SHP-…`, `QT-…`, lot ids) that exist in `evidence`; a test fails otherwise. Output is an investigation lead, never a finding of guilt.
 
+**Gemini narration.** On the deployed server, Gemini (`gemini-3.5-flash` on Vertex AI, authenticated by the Cloud Run service account, no API key) rewrites `summary` and `reasoning` for officers. Its text is served **only** if it passes the citation guard: every cited id must exist in `evidence`, the suspected distributor must be named, supporting citations must be kept, and verdict words (guilty, raid, arrest, proven…) are rejected. Otherwise the deterministic text is served. `GET /investigations/:id` adds:
+
+```json
+"analysis":  { "summary": "<deterministic>", "reasoning": ["<deterministic>"], "engine": "deterministic evidence engine" },
+"narrative": { "source": "gemini" | "deterministic", "model": "gemini-3.5-flash" | null, "generatedAt": "…", "rejectedReason": null | "…" }
+```
+
+Please label the text "AI-written from cited records" when `narrative.source === "gemini"`. `POST /investigations/:id/narrate` (officer/admin) forces generation and returns the narrative.
+
 `propose-action` records an additional proposal **off-chain** (`onchain: false`). The case's approval-required recommendation (`REC-3`) is already linked to the real on-chain proposal `PROP-ONCHAIN-15`, executed after the officer's signature; see below.
 
 ## Agents (live ENS on Sepolia)
@@ -131,7 +158,7 @@ Every sentence in `reasoning` cites record IDs (`SCAN-…`, `CMP-…`, `MC-SHP-�
 | `verify_package` | `packageId` (`MC-PKG-NNNNNN`) | Verification; does **not** record a scan |
 | `resolve_agent` | `ensName` (`*.milkchain.eth`) | Live ENS address and records |
 
-Every tool is annotated `readOnlyHint: true`. No MCP tool can change state, record scans, file complaints or propose governance actions. Connect with any MCP client at `<base>/mcp`; the ENS record `agent-endpoint[mcp]` will point here once the backend is public.
+Every tool is annotated `readOnlyHint: true`. No MCP tool can change state, record scans, file complaints or propose governance actions. Public endpoint: `https://milkchain-api-742778314054.asia-south1.run.app/api/mcp`, published on-chain as `agent-endpoint[mcp]` on `milkchain.eth` and all four agent names. `npm run ens:discover -- investigator.milkchain.eth` starts from the ENS name alone, reads the record, connects and queries the case.
 
 ## Governance (live Bloxchain account on Sepolia)
 
@@ -172,5 +199,6 @@ npm run typecheck
 - API keys are interim; wallet sign-in is not built.
 - Complaint attachments are hashed and measured but not stored.
 - ENS and Bloxchain are live on Sepolia (`docs/DEPLOYMENTS.md`). The backend reads ENS live; governance data comes from the committed transaction log, and the frontend re-reads every receipt itself.
-- `agent-endpoint[mcp]` is not published because the backend has no public URL yet.
-- Gemini narration is not built; analysis is deterministic.
+- The deployed service runs exactly one instance (state is in memory). A redeploy restarts it from the deterministic scenario, so scans and complaints submitted before that are lost.
+- `agent-endpoint[web]` is not published until the frontend has a public URL.
+- Wallet sign-in supports regular wallets only, not smart-contract wallets.
