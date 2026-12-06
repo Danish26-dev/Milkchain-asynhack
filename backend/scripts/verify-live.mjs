@@ -9,7 +9,11 @@ async function main() {
       await new Promise((res) => setTimeout(res, 3000))
       continue
     }
-    const v = await r.json()
+    const v = await r.json().catch(() => null)
+    if (!r.ok || !Array.isArray(v?.checks)) {
+      console.error(`GET /chain/verification -> HTTP ${r.status}: ${v?.message ?? 'unexpected response'}`)
+      return 2
+    }
     console.log(`${v.network} block ${v.blockNumber}, checked ${v.checkedAt}\n`)
     for (const c of v.checks) console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.check}\n      ${c.detail}`)
     console.log(`\noverall: ${v.passed ? 'ALL PASS' : 'FAILURES'}`)
