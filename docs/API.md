@@ -47,7 +47,9 @@
 }
 ```
 
-`sessionId` must be a random per-browser value (stored only as a keyed hash). `location` is optional; without it a scan cannot contribute to distance checks. Response `201`: `{ scanId, recordedAt, verification }`.
+`sessionId` must be a random per-browser value of 8-100 chars (stored only as a keyed hash). `location` is optional; without it a scan cannot contribute to distance checks. Response `201`: `{ scanId, recordedAt, counted, notCountedReason, verification }`.
+
+**`token` is required for a scan to count.** Forward the QR's `?t=` value unchanged. A scan with no token (id typed by hand) or a wrong token is recorded but `counted: false`, with `notCountedReason` in plain language. Without this rule anyone could make a genuine package look duplicated by posting its public id from several fake devices. The frontend must never derive a token itself.
 
 Example `GET /packages/MC-PKG-000003/verification?token=…` (abridged; hash and distance values are illustrative):
 
@@ -91,6 +93,7 @@ Validation errors return `400` with `issues[].path` (for example `description`).
 | `GET /batches?collectionCentreId=&farmerId=` · `GET /batches/:id` | Milk batches (`:id` also accepts a lot id) |
 | `GET /quality-tests?batchId=` | **Simulated** laboratory evidence. `lab` always says "Simulated" |
 | `GET /lots?processorId=` · `GET /lots/:id` | Production lots with `merkleRoot` and reconciliation |
+| `GET /lots/:id/cartons?aroundPackageId=` | `Page<LotCarton>`: `{ cartonId, lotId, packageIds, shipmentId, provenance }`. `aroundPackageId` returns the page containing that package's carton; `404` if the package is not in the lot |
 | `GET /shipments?participantId=&status=` | Processor → distributor → retailer carton shipments |
 | `GET /supply-chain/network` · `GET /supply-chain/entities` | Graph and entity list for the map |
 | `GET /activity?type=&provenance=` | Event feed |
