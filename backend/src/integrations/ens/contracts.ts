@@ -63,6 +63,8 @@ export const registryAbi = parseAbi([
 export const resolverAbi = parseAbi([
   'function setText(bytes name, string key, string value)',
   'function setAddress(bytes name, uint256 coinType, bytes addressBytes)',
+  'function setData(bytes name, string key, bytes value)',
+  'function multicall(bytes[] calls) returns (bytes[] results)',
   'function grantRootRoles(uint256 roleBitmap, address account) returns (bool)',
   'function grantSetterRoles(bytes setter, address account) returns (bool)',
   'function hasRootRoles(uint256 roleBitmap, address account) view returns (bool)',
