@@ -40,8 +40,9 @@ All supply-chain data is **simulated**. Nothing on-chain contains complaint text
 | **Rejected:** distributor writes `agent-context` (`EACUnauthorizedAccountRoles`) | `0x8424dd318883183b383db9e3df0416587f6024007768bc5b414cfd7783234443` |
 
 | ENSIP-26 `agent-endpoint[mcp]` on `milkchain.eth`, `processor`, `distributor`, `retailer`, `investigator` | `0x2f9a9236…` `0xc0b1ae9c…` `0x5b1e08ce…` `0x5e1ad90f…` `0xd72a823a…` |
+| ENSIP-28 owned accounts (signed consent) + ENSIP-31 `payment-preference` on `milkchain.eth`, `processor`, `distributor`, `retailer`, `investigator` (one multicall each) | `0x1508aad0…` `0xccf12a04…` `0x20b1a2f0…` `0x4e6e68ee…` `0x14abe71e…` (full hashes in `deployments.json`) |
 
-Check: `cd backend && npm run ens:check` resolves every name through the Universal Resolver and compares it with the expected account. `npm run ens:discover -- investigator.milkchain.eth` discovers the agent from its name and queries it over MCP.
+Check: `cd backend && npm run ens:fleet` discovers the agents from the subname registry's `LabelRegistered` events (block 12277738 onward) and prints each one's ENSIP-28 consent, ENSIP-31 payment order and ERC-8004 entry, exactly as `GET /api/agents` serves them. `npm run ens:check` resolves every name through the Universal Resolver. `npm run ens:discover -- investigator.milkchain.eth` discovers the agent from its name and queries it over MCP.
 
 ## Google Cloud (project `milkyway-515410`)
 

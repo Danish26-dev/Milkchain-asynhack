@@ -143,9 +143,9 @@ Please label the text "AI-written from cited records" when `narrative.source ===
 
 | Endpoint | Auth | Behaviour |
 | --- | --- | --- |
-| `GET /agents` | public | `Page<Agent>` for the four `*.milkchain.eth` agents, **resolved on-chain** through the ENSv2 Universal Resolver (60 s cache). `registered: true` and `provenance: "onchain"` only when `addr` equals the known account and `agent-context` exists. Investigator `registryId`: `eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e#11836` (only when the ENSIP-25 record resolves). `mcpEndpoint` is the on-chain `agent-endpoint[mcp]` record (the public MCP server). If Sepolia RPC is unreachable: `status: "unknown"` |
-| `GET /agents/:ensName/resolve` | public | `{ name, address, records, resolvedAt, chainId, universalResolver, expectedAccount, accountMatches, provenance }`. `400` for names outside `milkchain.eth`; `502 ens_unavailable` if the RPC fails |
-| `GET /agents/:ensName/capabilities` | public | `{ ensName, role, capabilities, allowedActions, agentContext, mcpEndpoint, registryId, registered }` |
+| `GET /agents` | public | `Page<Agent>` for every name **registered under `milkchain.eth`**, discovered from the subname registry's events (currently four) and resolved through the ENSv2 Universal Resolver (60 s cache). Role, description and capabilities come from `agent-context`. `registered: true` and `provenance: "onchain"` only when `addr` and `agent-context` exist **and** `addr` has signed ENSIP-28 consent. Extra fields beyond the schema: `accountConsent`, `ownedAccounts`, `paymentPreferences` (ENSIP-31), `discoveredFrom`. Investigator `registryId`: `eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e#11836` (only when the ENSIP-25 record resolves). `mcpEndpoint` is the on-chain `agent-endpoint[mcp]` record (the public MCP server). If Sepolia RPC is unreachable: `status: "unknown"` |
+| `GET /agents/:ensName/resolve` | public | `{ name, address, records, ownedAccounts, paymentPreferences, erc8004, resolvedAt, error, chainId, universalResolver, accountConsent, provenance }`. `400` for names outside `milkchain.eth`; `502 ens_unavailable` if the RPC fails |
+| `GET /agents/:ensName/capabilities` | public | `{ ensName, role, capabilities, allowedActions, agentContext, mcpEndpoint, registryId, registered }`. `404` if the name is not registered under `milkchain.eth` |
 
 ## MCP (Model Context Protocol)
 

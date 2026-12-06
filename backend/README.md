@@ -51,6 +51,8 @@ The account calls one contract, [`MilkChainRegistry`](../contracts/MilkChainRegi
 
 That is **multi-actor authority** (no single key acts alone) and **review-before-settle** (routine operations run under pre-approved rules; the sensitive one waited for a human). Details: [../docs/BLOXCHAIN_INTEGRATION.md](../docs/BLOXCHAIN_INTEGRATION.md).
 
+**Builder feedback:** the Bloxchain Builder Feedback form was submitted on 5 December 2026. The full notes are in [../FEEDBACK.md](../FEEDBACK.md).
+
 ## 3. ENS: agent identity and discovery (ENSv2, Sepolia)
 
 ```
@@ -64,6 +66,8 @@ milkchain.eth
 - Registered through the **ENSv2** registrar with its own Permissioned Resolver and subname registry.
 - **ENSIP-26** `agent-context` and `agent-endpoint[mcp]`; **ENSIP-25** link to the investigator's **ERC-8004** registration (#11836), verified both ways.
 - **ENSv2 delegated permission:** the investigator's key may update only its own `agent-context`. Two other write attempts were refused on-chain.
+- **ENSIP-28** owned accounts with signed consent and **ENSIP-31** payment preferences (USDC, then ETH) on every name.
+- **No agent is configured in code.** The API lists the fleet from the subname registry's events, takes each role and capability list from `agent-context`, and trusts an address only if its ENSIP-28 consent signature verifies. `/chain/verification` checks that each Bloxchain agent role is held by the address the ENS name resolves to.
 - **Discovery from a name alone:** `npm run ens:discover -- investigator.milkchain.eth` reads the MCP URL from ENS, connects, and queries the case.
 
 Details: [../docs/ENS_INTEGRATION.md](../docs/ENS_INTEGRATION.md).
@@ -105,7 +109,7 @@ Requires Node.js 22+ (tested on 24).
 cd backend
 npm install
 npm start                      # API on http://localhost:8787/api (development defaults, no keys needed)
-npm test                       # 93 tests (unit, API contract, MCP, wallet sign-in, chain self-check, EVM contract tests)
+npm test                       # 105 tests (unit, API contract, MCP, wallet sign-in, chain self-check, EVM contract tests)
 npm run typecheck
 ```
 
@@ -114,6 +118,7 @@ Check the live deployment yourself (no keys needed):
 ```bash
 node scripts/verify-live.mjs https://milkchain-api-742778314054.asia-south1.run.app/api   # 12 PASS/FAIL checks against Sepolia
 node scripts/smoke-live.mjs  https://milkchain-api-742778314054.asia-south1.run.app/api   # agents, governance, Gemini, MCP, sign-in
+npm run ens:fleet                                   # discover the agents from the milkchain.eth subtree
 npm run ens:check                                   # resolve every agent name on Sepolia
 npm run ens:discover -- investigator.milkchain.eth  # ENS name -> MCP endpoint -> live query
 ```

@@ -3,8 +3,9 @@ import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { createApp } from '../src/app.ts'
-import { INVESTIGATOR_REGISTRATION_KEY } from '../src/api/agents.ts'
+import { AgentDirectory } from '../src/api/agents.ts'
 import { AGENT_ACCOUNTS, CONTRACTS } from '../src/integrations/agent-accounts.ts'
+import { ensStub, USDC_SEPOLIA } from './ens-stub.ts'
 import { loadConfig } from '../src/config.ts'
 import { deriveToken } from '../src/package-identity/tokens.ts'
 // Danish's schemas, imported read-only. A mismatch here is a contract break that his UI would hit.
@@ -15,16 +16,10 @@ let server: Server
 let base: string
 let state: Awaited<ReturnType<typeof createApp>>['state']
 
-/** Offline stand-in for Sepolia ENS: answers exactly what the live records hold (see `npm run ens:check`). */
-const ensStub = {
-  address: async (name: string) => (AGENT_ACCOUNTS[name] ?? null) as `0x${string}` | null,
-  text: async (name: string, key: string) =>
-    key === 'agent-context' ? `# ${name}\n\nSimulated Milk Chain agent.` : key === INVESTIGATOR_REGISTRATION_KEY && name === 'investigator.milkchain.eth' ? '1' : null,
-}
 const admin = { Authorization: `Bearer ${config.ADMIN_API_KEY}` }
 
 beforeAll(async () => {
-  const created = await createApp(config, { ens: ensStub })
+  const created = await createApp(config, { ens: ensStub() })
   state = created.state
   await new Promise<void>((res) => {
     server = created.app.listen(0, res)
@@ -191,21 +186,40 @@ describe('authorisation', () => {
 })
 
 describe('on-chain integration surfaces', () => {
-  it('agents are registered only when ENS returns the expected account and agent-context', async () => {
+  it('the fleet is discovered from the milkchain.eth subtree, with ENSIP-28 consent and ENSIP-31 payments', async () => {
     const page = await get(S.Page(S.Agent), '/agents')
+    expect(page.items.map((a) => a.ensName).sort()).toEqual(['distributor', 'investigator', 'processor', 'retailer'].map((l) => `${l}.milkchain.eth`))
     expect(page.items.every((a) => a.registered && a.status === 'online' && a.provenance === 'onchain')).toBe(true)
     const inv = page.items.find((a) => a.ensName === 'investigator.milkchain.eth')!
+    expect(inv.role).toBe('investigator')
     expect(inv.registryId).toBe(`eip155:11155111:${CONTRACTS.erc8004IdentityRegistry}#11836`)
     expect(inv.account).toBe(AGENT_ACCOUNTS['investigator.milkchain.eth'])
+    // Fields beyond the frontend schema, read from the raw response.
+    const raw = (await (await fetch(`${base}/agents`)).json()) as { items: { ensName: string; accountConsent: string; paymentPreferences: { token: string | null }[] }[] }
+    const rawInv = raw.items.find((a) => a.ensName === 'investigator.milkchain.eth')!
+    expect(rawInv.accountConsent).toMatch(/verified/)
+    expect(rawInv.paymentPreferences.map((p) => p.token?.toLowerCase() ?? null)).toEqual([USDC_SEPOLIA.toLowerCase(), null])
+    expect(page.items.find((a) => a.ensName === 'processor.milkchain.eth')!.registryId).toBeNull()
+  })
+
+  it('an agent whose address has not signed ENSIP-28 consent is not trusted', async () => {
+    const dir = new AgentDirectory(ensStub({ unconsented: ['distributor.milkchain.eth'] }))
+    const d = await dir.present('distributor.milkchain.eth')
+    expect(d.registered).toBe(false)
+    expect(d.status).toBe('degraded')
+    expect((await dir.present('processor.milkchain.eth')).registered).toBe(true)
   })
 
   it('resolve and capabilities return the ENS data and refuse names outside milkchain.eth', async () => {
     const r = await (await fetch(`${base}/agents/investigator.milkchain.eth/resolve`)).json()
-    expect(r.accountMatches).toBe(true)
+    expect(r.accountConsent).toBe(true)
+    expect(r.erc8004).toMatchObject({ agentId: '11836', verified: true })
     expect(r.records['agent-context']).toMatch(/investigator/)
     const c = await (await fetch(`${base}/agents/distributor.milkchain.eth/capabilities`)).json()
+    expect(c.role).toBe('distributor')
     expect(c.allowedActions).not.toContain('modify_test_evidence')
     expect((await fetch(`${base}/agents/vitalik.eth/resolve`)).status).toBe(400)
+    expect((await fetch(`${base}/agents/ghost.milkchain.eth/capabilities`)).status).toBe(404)
   })
 
   it('a registered lot carries its real commitment transaction', async () => {

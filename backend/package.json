@@ -22,6 +22,8 @@
     "ens:delegate": "node --env-file=.env --import tsx src/integrations/ens/delegate-demo.ts",
     "ens:endpoints": "node --env-file=.env --import tsx src/integrations/ens/set-endpoints.ts",
     "ens:discover": "node --import tsx src/integrations/ens/discover-agent.ts",
+    "ens:accounts": "node --env-file=.env --import tsx src/integrations/ens/publish-agent-records.ts",
+    "ens:fleet": "node --import tsx src/integrations/ens/list-fleet.ts",
     "blox:account": "node --env-file=.env --import tsx src/integrations/bloxchain/setup-account.ts",
     "blox:policy": "node --env-file=.env --import tsx src/integrations/bloxchain/configure-policy.ts",
     "blox:demos": "node --env-file=.env --import tsx src/integrations/bloxchain/demos.ts",

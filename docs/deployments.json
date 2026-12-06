@@ -831,6 +831,76 @@
       },
       "at": "2026-12-06T06:14:15.396Z",
       "link": "https://sepolia.etherscan.io/tx/0xd72a823a78d00e5ae1e20826d70f269df85b225f8fd2cb77ee49bad718b027e4"
+    },
+    {
+      "step": "ENSIP-28 + ENSIP-31 records on milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x1508aad0cd3200fd59fe446bd1542951a8299a5d7b565b960eff8783fd2f3b11",
+      "status": "success",
+      "block": 12280835,
+      "detail": {
+        "name": "milkchain.eth",
+        "accounts": "0x34684de67245333c6b72F0828e172Ff7782cCF80 0x2e150F32ba7bDb534F2033f0554cd5fA9780f1cf",
+        "consentExpires": "2027-06-04T07:05:16.000Z"
+      },
+      "at": "2026-12-06T07:05:35.772Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1508aad0cd3200fd59fe446bd1542951a8299a5d7b565b960eff8783fd2f3b11"
+    },
+    {
+      "step": "ENSIP-28 + ENSIP-31 records on processor.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xccf12a041577ac5b0a5db18d7654f4591a28a8f56e2a95002281f3ad46d9a733",
+      "status": "success",
+      "block": 12280837,
+      "detail": {
+        "name": "processor.milkchain.eth",
+        "accounts": "0x7310E541c512EBCd6349d5eC4eA7DED7A34fA726",
+        "consentExpires": "2027-06-04T07:05:36.000Z"
+      },
+      "at": "2026-12-06T07:05:54.878Z",
+      "link": "https://sepolia.etherscan.io/tx/0xccf12a041577ac5b0a5db18d7654f4591a28a8f56e2a95002281f3ad46d9a733"
+    },
+    {
+      "step": "ENSIP-28 + ENSIP-31 records on distributor.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x20b1a2f092ae3c9262ba10009a101cb86284fe221cbfcd0c90072bfe1c4db65d",
+      "status": "success",
+      "block": 12280838,
+      "detail": {
+        "name": "distributor.milkchain.eth",
+        "accounts": "0xa2d756577165EaBCD03e17162177e95ABe0dc696",
+        "consentExpires": "2027-06-04T07:05:55.000Z"
+      },
+      "at": "2026-12-06T07:06:05.041Z",
+      "link": "https://sepolia.etherscan.io/tx/0x20b1a2f092ae3c9262ba10009a101cb86284fe221cbfcd0c90072bfe1c4db65d"
+    },
+    {
+      "step": "ENSIP-28 + ENSIP-31 records on retailer.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x4e6e68eead67d594c4d8ff57cd8ce3afe955076e8977d353f6bdcb65cff2138b",
+      "status": "success",
+      "block": 12280839,
+      "detail": {
+        "name": "retailer.milkchain.eth",
+        "accounts": "0x34684de67245333c6b72F0828e172Ff7782cCF80",
+        "consentExpires": "2027-06-04T07:06:05.000Z"
+      },
+      "at": "2026-12-06T07:06:15.882Z",
+      "link": "https://sepolia.etherscan.io/tx/0x4e6e68eead67d594c4d8ff57cd8ce3afe955076e8977d353f6bdcb65cff2138b"
+    },
+    {
+      "step": "ENSIP-28 + ENSIP-31 records on investigator.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0x14abe71ef46341d5c68ab30046c9a930023af6767375f17acaad4de75b68e789",
+      "status": "success",
+      "block": 12280840,
+      "detail": {
+        "name": "investigator.milkchain.eth",
+        "accounts": "0x12c64432613987dA1f095df19aF80865E893d4D9",
+        "consentExpires": "2027-06-04T07:06:16.000Z"
+      },
+      "at": "2026-12-06T07:06:25.979Z",
+      "link": "https://sepolia.etherscan.io/tx/0x14abe71ef46341d5c68ab30046c9a930023af6767375f17acaad4de75b68e789"
     }
   ]
 }
