@@ -506,6 +506,117 @@
       },
       "at": "2026-12-05T19:52:40.809Z",
       "link": "https://sepolia.etherscan.io/tx/0x3d3e182bee7401ced090fcb7df8218ba4b3fd6bfe6499ea231382f47aa251c8f"
+    },
+    {
+      "step": "Bloxchain guard batch: register 3 registry functions and allowlist the registry (6 actions)",
+      "kind": "transaction",
+      "hash": "0x3489d30908c20424d1276bf67bd5274e3f5de44491baef1effaf0a8e1c356a85",
+      "status": "reverted",
+      "block": 12277897,
+      "detail": {
+        "error": "Transaction 0x3489d30908c20424d1276bf67bd5274e3f5de44491baef1effaf0a8e1c356a85 reverted (receipt status \"reverted\")"
+      },
+      "at": "2026-12-05T19:59:29.405Z",
+      "link": "https://sepolia.etherscan.io/tx/0x3489d30908c20424d1276bf67bd5274e3f5de44491baef1effaf0a8e1c356a85"
+    },
+    {
+      "step": "Bloxchain guard batch 1/3: register registry functions and allowlist the registry (2 actions)",
+      "kind": "transaction",
+      "hash": "0x0064783d3a154685a533af63e56e429287eb6f2edeaf2d4bd1dd697e16d30081",
+      "status": "success",
+      "block": 12279046,
+      "at": "2026-12-06T00:24:38.139Z",
+      "link": "https://sepolia.etherscan.io/tx/0x0064783d3a154685a533af63e56e429287eb6f2edeaf2d4bd1dd697e16d30081"
+    },
+    {
+      "step": "Bloxchain guard batch 2/3: register registry functions and allowlist the registry (2 actions)",
+      "kind": "transaction",
+      "hash": "0x9835f098fdfac9756e720c938e18585aef63e74435c9f632c86fdf87f1784a69",
+      "status": "success",
+      "block": 12279047,
+      "at": "2026-12-06T00:24:50.581Z",
+      "link": "https://sepolia.etherscan.io/tx/0x9835f098fdfac9756e720c938e18585aef63e74435c9f632c86fdf87f1784a69"
+    },
+    {
+      "step": "Bloxchain guard batch 3/3: register registry functions and allowlist the registry (2 actions)",
+      "kind": "transaction",
+      "hash": "0x8d6c95de80e1ed21962a4b716d9a539c5604a5ad84bee5126688603290419e85",
+      "status": "success",
+      "block": 12279048,
+      "at": "2026-12-06T00:25:01.858Z",
+      "link": "https://sepolia.etherscan.io/tx/0x8d6c95de80e1ed21962a4b716d9a539c5604a5ad84bee5126688603290419e85"
+    },
+    {
+      "step": "Bloxchain role batch 1/3: create an agent role and add its wallet",
+      "kind": "transaction",
+      "hash": "0x59d97fbf7ced964cf7860c7da5c92116f1461220d831e56c8eba306aee7f45cc",
+      "status": "success",
+      "block": 12279049,
+      "at": "2026-12-06T00:25:13.503Z",
+      "link": "https://sepolia.etherscan.io/tx/0x59d97fbf7ced964cf7860c7da5c92116f1461220d831e56c8eba306aee7f45cc"
+    },
+    {
+      "step": "Bloxchain role batch 2/3: create an agent role and add its wallet",
+      "kind": "transaction",
+      "hash": "0xd4595b85fb0eb7d0f69a6fb9dd8f0aa60f909ac636f663cd48e11590fe76eb3e",
+      "status": "success",
+      "block": 12279050,
+      "at": "2026-12-06T00:25:29.321Z",
+      "link": "https://sepolia.etherscan.io/tx/0xd4595b85fb0eb7d0f69a6fb9dd8f0aa60f909ac636f663cd48e11590fe76eb3e"
+    },
+    {
+      "step": "Bloxchain role batch 3/3: create an agent role and add its wallet",
+      "kind": "transaction",
+      "hash": "0x36426bac6c63aed6cad29a06e4b69f87731836084ce46989173619f7cbb2e365",
+      "status": "success",
+      "block": 12279052,
+      "at": "2026-12-06T00:25:54.417Z",
+      "link": "https://sepolia.etherscan.io/tx/0x36426bac6c63aed6cad29a06e4b69f87731836084ce46989173619f7cbb2e365"
+    },
+    {
+      "step": "Bloxchain permission batch 1/5: per-step permissions and gates (2 grants)",
+      "kind": "transaction",
+      "hash": "0x1b5a8f8c39eee67efaab2e7324e1ab565f3611fe61205e5f206dfc6008ccc288",
+      "status": "success",
+      "block": 12279054,
+      "at": "2026-12-06T00:26:15.096Z",
+      "link": "https://sepolia.etherscan.io/tx/0x1b5a8f8c39eee67efaab2e7324e1ab565f3611fe61205e5f206dfc6008ccc288"
+    },
+    {
+      "step": "Bloxchain permission batch 2/5: per-step permissions and gates (2 grants)",
+      "kind": "transaction",
+      "hash": "0x0d914b678fccf1c237909d232e89a94a297c416cbd4014bef9ac1701b6135909",
+      "status": "success",
+      "block": 12279055,
+      "at": "2026-12-06T00:26:47.661Z",
+      "link": "https://sepolia.etherscan.io/tx/0x0d914b678fccf1c237909d232e89a94a297c416cbd4014bef9ac1701b6135909"
+    },
+    {
+      "step": "Bloxchain permission batch 3/5: per-step permissions and gates (2 grants)",
+      "kind": "transaction",
+      "hash": "0x8f7d945c7e3bf702fc40536d5de03529b91da5b4a302d8d1d507ba9a519c9c88",
+      "status": "success",
+      "block": 12279057,
+      "at": "2026-12-06T00:27:03.531Z",
+      "link": "https://sepolia.etherscan.io/tx/0x8f7d945c7e3bf702fc40536d5de03529b91da5b4a302d8d1d507ba9a519c9c88"
+    },
+    {
+      "step": "Bloxchain permission batch 4/5: per-step permissions and gates (2 grants)",
+      "kind": "transaction",
+      "hash": "0xfdf6437c06083badda305f13db565870811d5577211a0bcdcd9c8622fd29842a",
+      "status": "success",
+      "block": 12279058,
+      "at": "2026-12-06T00:27:14.933Z",
+      "link": "https://sepolia.etherscan.io/tx/0xfdf6437c06083badda305f13db565870811d5577211a0bcdcd9c8622fd29842a"
+    },
+    {
+      "step": "Bloxchain permission batch 5/5: per-step permissions and gates (2 grants)",
+      "kind": "transaction",
+      "hash": "0x5f6ecf74963639987f5b15ece9cb132c5d11d84ca66346a09b0b1672b4cbf2cc",
+      "status": "success",
+      "block": 12279059,
+      "at": "2026-12-06T00:27:31.080Z",
+      "link": "https://sepolia.etherscan.io/tx/0x5f6ecf74963639987f5b15ece9cb132c5d11d84ca66346a09b0b1672b4cbf2cc"
     }
   ]
 }
