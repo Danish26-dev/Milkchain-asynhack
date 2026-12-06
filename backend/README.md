@@ -51,6 +51,8 @@ The account calls one contract, [`MilkChainRegistry`](../contracts/MilkChainRegi
 
 That is **multi-actor authority** (no single key acts alone) and **review-before-settle** (routine operations run under pre-approved rules; the sensitive one waited for a human). Details: [../docs/BLOXCHAIN_INTEGRATION.md](../docs/BLOXCHAIN_INTEGRATION.md).
 
+**Builder feedback:** the Bloxchain Builder Feedback form was submitted on 5 December 2026. The full notes are in [../FEEDBACK.md](../FEEDBACK.md).
+
 ## 3. ENS: agent identity and discovery (ENSv2, Sepolia)
 
 ```
