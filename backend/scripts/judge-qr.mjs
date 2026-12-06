@@ -17,7 +17,11 @@ for (const lotId of ['MC-BLR-2026-001', 'MC-BLR-2026-002']) {
   for (const i of (await r.json()).items) links.set(i.packageId, { ...i, lotId })
 }
 
-const verify = async (id) => (await fetch(`${base}/packages/${id}/verification`)).json()
+const verify = async (id) => {
+  const r = await fetch(`${base}/packages/${id}/verification`)
+  if (!r.ok) throw new Error(`verify ${id}: HTTP ${r.status}`)
+  return r.json()
+}
 
 // Pick genuine, never-scanned packs from the committed lot, at a retailer outside the suspect network.
 const picks = []
@@ -27,6 +31,7 @@ for (const [id, l] of links) {
   if (v.status === 'verified' && v.duplicateAssessment?.scanCount === 0 && v.batchCommitment && v.retailer) picks.push({ id, role: 'genuine', v })
 }
 const copied = { id: 'MC-PKG-000003', role: 'copied', v: await verify('MC-PKG-000003') }
+if (copied.v.status !== 'suspicious') console.warn(`warning: MC-PKG-000003 is "${copied.v.status}", expected "suspicious" (seeded copied identity)`)
 let uncommitted = null
 for (const [id, l] of links) {
   if (l.lotId !== 'MC-BLR-2026-002') continue
@@ -43,7 +48,10 @@ let md = `# Judge QR set (generated from ${base})\n\n**Private: contains QR toke
 for (const p of set) {
   const what = { genuine: 'Genuine pack, lot committed on-chain: first scan = verified + ON-CHAIN VERIFIED', copied: 'Copied identity (seeded counterfeit): suspicious, linked to MC-CASE-2026-001', 'uncommitted-lot': 'Genuine pack from a lot NOT committed on-chain: verified, but no on-chain badge' }[p.role]
   md += `| \`${p.id}\` | ${what} | ${links.get(p.id).lotId} | ${p.v.retailer?.name ?? '-'} (${p.v.retailer?.area ?? '-'}) | ${p.v.status} |\n`
-  const svg = await (await fetch(`${base}/packages/${p.id}/qr`, { headers: auth })).text()
+  const qr = await fetch(`${base}/packages/${p.id}/qr`, { headers: auth })
+  // Never write an error body to disk as an .svg.
+  if (!qr.ok || !qr.headers.get('content-type')?.includes('image/svg')) throw new Error(`qr ${p.id}: HTTP ${qr.status}`)
+  const svg = await qr.text()
   writeFileSync(join(outDir, `${p.id}.svg`), svg)
 }
 md += `\n## Links\n\n${set.map((p) => `- \`${p.id}\`: ${links.get(p.id).qrLink}`).join('\n')}\n`
