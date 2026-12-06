@@ -9,10 +9,11 @@ milkchain.eth                    owner 0x34684d…   ENSIP-26 agent-context (nam
 ├─ processor.milkchain.eth       addr 0x7310E5…    agent-context, agent-endpoint[mcp]
 ├─ distributor.milkchain.eth     addr 0xa2d756…    agent-context, agent-endpoint[mcp]
 ├─ retailer.milkchain.eth        addr 0x34684d…    agent-context, agent-endpoint[mcp]
-└─ investigator.milkchain.eth    addr 0x12c644…    agent-context, agent-endpoint[mcp] + ENSIP-25 agent-registration (ERC-8004 #11836)
+├─ investigator.milkchain.eth    addr 0x12c644…    agent-context, agent-endpoint[mcp] + ENSIP-25 agent-registration (ERC-8004 #11836)
+└─ lab.milkchain.eth             addr 0x659CED…    added later with `npm run ens:spawn` (see below)
 ```
 
-All five names also carry `agent-endpoint[mcp]`, ENSIP-28 owned accounts (`accounts[11155111]`, a signed proof per account, `accounts-chains`) and ENSIP-31 `payment-preference` (USDC on Sepolia first, then Sepolia ETH).
+All six names also carry `agent-endpoint[mcp]`, ENSIP-28 owned accounts (`accounts[11155111]`, a signed proof per account, `accounts-chains`) and ENSIP-31 `payment-preference` (USDC on Sepolia first, then Sepolia ETH).
 
 - `milkchain.eth` was registered through the **ENSv2** ETH Registrar on Sepolia (commit, 60 s wait, reveal), with its own **Permissioned Resolver** proxy and **UserRegistry** subname registry, both deployed through the ENSv2 Verifiable Factory using the documented salt schemes.
 - Subnames live in that registry. Each agent's own account is the owner of its name and is its `addr` record (agent-owned identity).
@@ -53,7 +54,19 @@ The API holds no list of agents, addresses or roles. On each request (60 s cache
 4. Trusts the address only if it signed ENSIP-28 consent for that name.
 5. Looks up the ERC-8004 entry owned by that address and sets `registryId` only if the name's ENSIP-25 record confirms it.
 
-`npm run ens:fleet` prints the same result from a terminal and needs no keys. `GET /api/chain/verification` cross-checks ENS against Bloxchain: each agent role on the governed account must be held by the address its ENS name resolves to.
+`npm run ens:fleet` prints the same result from a terminal and needs no keys.
+
+### Adding an agent is an ENS operation only
+
+```
+npm run ens:spawn -- lab lab "Quality-lab agent, identity only in this demo. ..." "read_lab_results,report_lab_findings"
+```
+
+The script creates a new key for the agent, kept only in the gitignored `backend/.env`. It registers `lab.milkchain.eth` owned by that key. Then it sends one resolver multicall with `addr`, `agent-context`, `agent-endpoint[mcp]` (copied from the parent's record), the ENSIP-28 account with a consent signature made by the new key, and ENSIP-31 `payment-preference`. The same multicall rewrites `milkchain.eth`'s own `agent-context`, so it no longer lists a fixed set of agents.
+
+This was run on Sepolia (register `0xb98541235ceb76a85fd94d248518ae06c8866e96d313ae6f63d64c674f69a827`, records `0xcfecc8f42e7a839d62b3c19c42aa8effb63113a91dc83a09a958c8bed22a5805`). Within the 60 s cache, the deployed API listed 5 agents with no redeploy and no code change.
+
+Joining the fleet gives identity and discovery, not authority. `lab.milkchain.eth` holds no Bloxchain role, so `/agents/lab.milkchain.eth/capabilities` returns `allowedActions: []`, and it cannot write to the registry unless the food-safety officer grants a role. The lab agent is identity-only; it is not wired into the simulation. `GET /api/chain/verification` cross-checks ENS against Bloxchain: each agent role on the governed account must be held by the address its ENS name resolves to.
 
 ## Backend API (reads the chain live)
 
