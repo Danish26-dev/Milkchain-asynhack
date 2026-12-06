@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import type { Hash } from 'viem'
 import { IconExternal } from '../../components/Icons'
 import { ProvenanceTag, TransactionLink } from '../../components/proof/Proof'
 import { Badge, Card, DataTable, EmptyState, ErrorState, KV, LoadingBlock, Modal, Notice, PageHeader, Stat } from '../../components/ui'
-import { addressUrl, appChain, chainName, publicClient } from '../../config/chain'
+import { addressUrl, appChain, chainName } from '../../config/chain'
 import { contracts } from '../../config/contracts'
 import { fmtDateTime, ROLE_LABEL, shortHex } from '../../lib/format'
 import type { ChainRef, GovernanceExecution, GovernanceProposal } from '../../services/api/schemas'
 import { useGovernance } from '../../services/queries'
 import { StatusBadge, useParticipantIndex } from './common'
+import { classify, useReceipt, type ExecKind } from './governanceEvidence'
 
 /**
  * Read-only view of the Bloxchain governed account. Approval is a meta-transaction signed by the
@@ -149,18 +148,6 @@ export default function GovernancePage() {
   )
 }
 
-type ExecKind = 'executed_onchain' | 'executed_offchain' | 'refused_onchain' | 'refused_app' | 'reverted' | 'pending' | 'demo'
-
-/** Keeps the four kinds of outcome apart, so an app-side refusal is never presented as an on-chain rejection. */
-function classify(e: GovernanceExecution): ExecKind {
-  if (e.provenance === 'demo') return 'demo'
-  if (e.outcome === 'pending') return 'pending'
-  if (e.outcome === 'reverted') return 'reverted'
-  const onchain = e.confirmedOnChain ?? (!!e.chainRef && e.provenance === 'onchain')
-  if (e.outcome === 'rejected_by_policy') return onchain && e.chainRef ? 'refused_onchain' : 'refused_app'
-  return onchain && e.chainRef ? 'executed_onchain' : 'executed_offchain'
-}
-
 const OUTCOME: Record<ExecKind, { tone: 'green' | 'red' | 'blue' | 'yellow' | 'neutral'; label: string; hint: string }> = {
   executed_onchain: { tone: 'green', label: 'Executed on-chain', hint: 'The governed account performed this call.' },
   executed_offchain: { tone: 'neutral', label: 'Executed (off-chain record)', hint: 'Reported by the backend without an on-chain transaction.' },
@@ -207,15 +194,7 @@ function titleSource(s: string) {
 
 /** Re-reads a reported transaction's receipt from the chain. An intended policy revert is not shown as an error. */
 function ChainCheck({ chainRef, expectRevert }: { chainRef: ChainRef; expectRevert?: boolean }) {
-  // getTransactionReceipt returns reverted receipts as-is; wagmi's wait hook throws on them, which
-  // would hide exactly the refusals this page must prove.
-  const r = useQuery({
-    queryKey: ['txReceipt', chainRef.chainId, chainRef.txHash],
-    enabled: chainRef.chainId === appChain.id,
-    staleTime: Infinity,
-    retry: 2,
-    queryFn: () => publicClient.getTransactionReceipt({ hash: chainRef.txHash as Hash }),
-  })
+  const r = useReceipt(chainRef)
   const status = r.data?.status
   return (
     <span className="stack" style={{ gap: 4 }}>

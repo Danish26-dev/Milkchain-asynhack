@@ -1,14 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Hash } from 'viem'
 import { useTransaction } from 'wagmi'
 import { ProvenanceTag, TransactionLink } from '../../components/proof/Proof'
 import { Badge, Card, DataTable, Drawer, ErrorState, KV, LoadingBlock, Notice, PageHeader, Pager } from '../../components/ui'
-import { appChain, chainName, publicClient } from '../../config/chain'
+import { chainName } from '../../config/chain'
 import { fmtDateTime, titleCase } from '../../lib/format'
 import type { ActivityEvent, Provenance } from '../../services/api/schemas'
 import { useActivity } from '../../services/queries'
 import { StatusBadge } from './common'
+import { useReceipt } from './governanceEvidence'
 
 const TYPES: ActivityEvent['type'][] = ['batch_commitment', 'production_event', 'merkle_root', 'supply_chain_event', 'investigation_proposal', 'human_approval', 'governance_execution']
 
@@ -122,8 +122,7 @@ function ActivityStatus({ a }: { a: ActivityEvent }) {
 
 function TxDetails({ hash, chainId, expectRevert }: { hash: Hash; chainId: number; expectRevert?: boolean }) {
   const tx = useTransaction({ hash, chainId })
-  // getTransactionReceipt returns reverted receipts; wagmi's wait hook throws on them
-  const rc = useQuery({ queryKey: ['txReceipt', chainId, hash], enabled: chainId === appChain.id, staleTime: Infinity, retry: 2, queryFn: () => publicClient.getTransactionReceipt({ hash }) })
+  const rc = useReceipt({ txHash: hash, chainId })
   const status = rc.data?.status
   return (
     <>
