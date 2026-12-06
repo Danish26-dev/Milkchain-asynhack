@@ -22,13 +22,16 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 | Bloxchain governed account | Omkar | BasicAccount `0x281F96AF02a2dA86B2505D53441694bf3DEDe306` (owner = officer, separate broadcaster and recovery). Registry `0x9bfba648cda3f51d48070b81e34b8976a7d7ef31` bound to it. Roles, per-step permissions and allowlist configured; distributor holds no permission on lab evidence |
 | Bloxchain demonstrations | Omkar | Allowed processor `registerLot` + `commitLabEvidence`; distributor lab-evidence edit **refused by the account** (`SignerNotAuthorized`); investigator request → self-approval refused → officer signs → broadcaster executes. All in `docs/DEPLOYMENTS.md` |
 | Live API for ENS and governance | Omkar | `GET /agents` resolves ENS live; `/agents/:ensName/resolve` and `/capabilities`; `GET /governance` shows the real account, 6 executions with tx hashes and proposal `PROP-ONCHAIN-15`; lot `MC-BLR-2026-001` carries its commitment tx; case shows the officer approval |
+| Public backend on Google Cloud | Omkar | Cloud Run `https://milkchain-api-742778314054.asia-south1.run.app/api` (HTTPS, works from phones). Gemini narration via Vertex AI, citation-guarded |
+| ENS → MCP discovery | Omkar | `agent-endpoint[mcp]` on all five names; `npm run ens:discover` goes from a name to a live MCP query |
+| Wallet sign-in (SIWE) | Omkar | `GET /auth/nonce`, `POST /auth/verify`, `GET /auth/session`; officer and processor wallets get roles. Frontend signing step not wired yet |
 | Frontend app and demo adapter | Danish | See `docs/FRONTEND_INTEGRATION.md` |
 
 ## In progress
 
 | Who | What |
 | --- | --- |
-| Omkar | Read-only MCP endpoint for the agents, then publish `agent-endpoint[mcp]` once the backend has a public URL |
+| Omkar | Live integration check with the frontend in live mode; publish `agent-endpoint[web]` and set `SIWE_DOMAIN` / CORS once the frontend URL is known |
 | Danish | Switching verify page to call `POST /scans` and live-mode wiring |
 
 ## Blocked / needs a decision
@@ -38,7 +41,8 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 | **Forward the QR token in `POST /scans`** | Danish | `recordScan` in `src/services/api/http.ts` sends no `token`. The backend records such scans but returns `counted: false`, so live consumer scans never reach the investigator, and the live Counterfeit Lab always shows "normal". Fix: add an optional `token` to `ScanInput` and pass the verify page's `?t=` value. The backend test `reproduces the Counterfeit Lab flow live when the QR token is forwarded` shows the expected result (suspicious on the second device). For the lab itself, a real token is needed; tell me if you want a backend endpoint that issues one clearly labelled demo package with its QR link |
 | ENS text keys | Danish | Records use the ENSIP-26 standard keys `agent-context` and `agent-endpoint[mcp]`, and ENSIP-25 `agent-registration[<registry>][<id>]`. The frontend currently reads `com.milkchain.*`, which are not set. Resolve through the Sepolia ENSv2 Universal Resolver `0x24e1d8e068620b647ca097f961a61055f4f42d72` |
 | ENS and ParticleCS workshop transcripts | Danish | Not in the repository. Integrations were built from the official ENS and Bloxchain docs instead |
-| Auth for write actions | Both | Backend uses interim role keys. SIWE endpoints will be added once the frontend signing step is ready |
+| Frontend URL | Danish | Needed for CORS, `SIWE_DOMAIN`, QR links (`PUBLIC_APP_URL`) and the ENS `agent-endpoint[web]` record |
+| Wallet sign-in in the UI | Danish | Backend SIWE is live (`docs/API.md` "Wallet sign-in"). Optional: only needed if officer actions are shown in the app |
 
 ## Interface changes to know about
 
