@@ -110,15 +110,27 @@ Validation errors return `400` with `issues[].path` (for example `description`).
 
 Every sentence in `reasoning` cites record IDs (`SCAN-…`, `CMP-…`, `MC-SHP-…`, `QT-…`, lot ids) that exist in `evidence`; a test fails otherwise. Output is an investigation lead, never a finding of guilt.
 
-`propose-action` currently records the proposal **off-chain** (`provenance: "offchain"`, `onchainId: null`, `chainRef: null`) and returns `onchain: false`. On-chain submission arrives with the Bloxchain milestone.
+`propose-action` records an additional proposal **off-chain** (`onchain: false`). The case's approval-required recommendation (`REC-3`) is already linked to the real on-chain proposal `PROP-ONCHAIN-15`, executed after the officer's signature; see below.
 
-## Agents and governance (status)
+## Agents (live ENS on Sepolia)
 
-| Endpoint | Current behaviour |
-| --- | --- |
-| `GET /agents` | Four agents (`processor`, `distributor`, `retailer`, `investigator` `.milkchain.eth`) with `registered: false`, `account: null`, `mcpEndpoint: null`, `status: "unknown"` until ENS registration is done. Do not display these as registered. |
-| `GET /governance` | `governedAccount: null`, empty `roles`/`executions`, the off-chain role→operation table, and any pending proposals |
-| `POST /governance/proposals`, `…/:id/approve`, `…/:id/execute`, `GET /governance/history` | **Not implemented yet.** Planned for the Bloxchain milestone; names will not change without notice |
+| Endpoint | Auth | Behaviour |
+| --- | --- | --- |
+| `GET /agents` | public | `Page<Agent>` for the four `*.milkchain.eth` agents, **resolved on-chain** through the ENSv2 Universal Resolver (60 s cache). `registered: true` and `provenance: "onchain"` only when `addr` equals the known account and `agent-context` exists. Investigator `registryId`: `eip155:11155111:0x8004A818BFB912233c491871b3d84c89A494BD9e#11836` (only when the ENSIP-25 record resolves). `mcpEndpoint` is `null` until the public URL is published in `agent-endpoint[mcp]`. If Sepolia RPC is unreachable: `status: "unknown"` |
+| `GET /agents/:ensName/resolve` | public | `{ name, address, records, resolvedAt, chainId, universalResolver, expectedAccount, accountMatches, provenance }`. `400` for names outside `milkchain.eth`; `502 ens_unavailable` if the RPC fails |
+| `GET /agents/:ensName/capabilities` | public | `{ ensName, role, capabilities, allowedActions, agentContext, mcpEndpoint, registryId, registered }` |
+
+## Governance (live Bloxchain account on Sepolia)
+
+| Endpoint | Auth | Behaviour |
+| --- | --- | --- |
+| `GET /governance` | public | `GovernanceState`: `governedAccount` `0x281F96AF02a2dA86B2505D53441694bf3DEDe306`, role holders, the 3 governed functions, `proposals` (includes `PROP-ONCHAIN-15`, `status: "executed"`, `onchainId` = governed-account record id as bytes32), and 6 `executions`: 2 allowed processor operations, the rejected distributor attempt (`rejected_by_policy`, reason `SignerNotAuthorized(...)`), the investigator request (`pending` at the time it was sent), the refused self-approval, and the officer-approved execution. Every execution has a real `chainRef` |
+| `GET /governance/history` | public | Every logged Sepolia transaction, including labelled failed attempts |
+| `POST /governance/proposals/:id/approve`, `…/execute` | — | **Deliberately not provided.** Approval must be signed by the officer's own wallet; a server endpoint that approves would need to hold the officer key. See `docs/BLOXCHAIN_INTEGRATION.md` |
+
+`GET /lots/MC-BLR-2026-001` returns `commitment` (the `registerLot` transaction) and `provenance: "onchain"`; package verifications of that lot return `batchCommitment: { root, chainRef }`, whose root equals `proof.root` and the registry's `batchRoot(lotId)`. Lot `MC-BLR-2026-002` is not committed, so `commitment` is `null`.
+
+`MC-CASE-2026-001` returns `humanReview: { status: "approved", reviewer: <officer address>, … }`.
 
 ## Simulation
 
@@ -146,5 +158,6 @@ npm run typecheck
 - State is in memory and rebuilt on restart (deterministic). A database adapter is not built.
 - API keys are interim; wallet sign-in is not built.
 - Complaint attachments are hashed and measured but not stored.
-- ENS and Bloxchain are not integrated yet (see their docs when published).
+- ENS and Bloxchain are live on Sepolia (`docs/DEPLOYMENTS.md`). The backend reads ENS live; governance data comes from the committed transaction log, and the frontend re-reads every receipt itself.
+- `agent-endpoint[mcp]` is not published because the backend has no public URL yet.
 - Gemini narration is not built; analysis is deterministic.
