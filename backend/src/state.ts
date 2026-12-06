@@ -6,6 +6,7 @@ import { analyze, type InvestigationCase } from './investigation/analyzer.ts'
 import type { World } from './store/world.ts'
 import { ChainRecords, type LogEntry } from './integrations/chain-records.ts'
 import { PRINCIPALS } from './integrations/agent-accounts.ts'
+import { Narrator } from './investigation/narrator.ts'
 
 export type Proposal = {
   id: string
@@ -43,7 +44,11 @@ export class AppState {
   proposals: Proposal[] = []
   seq = { proposal: 0 }
 
-  constructor(readonly config: Config, readonly chain: ChainRecords = ChainRecords.load()) {
+  constructor(
+    readonly config: Config,
+    readonly chain: ChainRecords = ChainRecords.load(),
+    readonly narrator: Narrator = new Narrator(null, null),
+  ) {
     this.reset()
   }
 
@@ -147,6 +152,8 @@ export class AppState {
           complaint.updates.push({ at: c.openedAt, message: `Linked to investigation ${c.caseId}. A Milk Chain analyst will review it; no authority has been notified.` })
         }
       }
+      // Narration runs in the background; the case is served deterministically until it is ready.
+      if (this.narrator.enabled) void this.narrator.narrate(c)
     }
     return fresh
   }
