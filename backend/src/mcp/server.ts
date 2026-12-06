@@ -61,6 +61,13 @@ export function buildMcpServer(state: AppState, directory: AgentDirectory): McpS
     async ({ ensName }) => {
       const name = ensName.toLowerCase()
       if (!AgentDirectory.isOurs(name)) return fail('Only names under milkchain.eth can be resolved.')
+      let known: boolean
+      try {
+        known = await directory.isKnown(name)
+      } catch (e) {
+        return fail(`Could not read the agent fleet from ENS: ${(e as Error).message.split('\n')[0].slice(0, 160)}`)
+      }
+      if (!known) return fail(`${name} is not a registered Milk Chain agent.`)
       const r = await directory.resolve(name)
       return r.error ? fail(`ENS resolution failed: ${r.error}`) : json(r)
     },
