@@ -6,10 +6,11 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 import { AGENT_ACCOUNTS } from '../src/integrations/agent-accounts.ts'
+import { ensStub } from './ens-stub.ts'
 
 // Real MCP protocol round-trip with the official client, over HTTP, against the real app.
 const config = loadConfig({ NODE_ENV: 'test' })
-const ens = { address: async (n: string) => (AGENT_ACCOUNTS[n] ?? null) as `0x${string}` | null, text: async (n: string, k: string) => (k === 'agent-context' ? `# ${n}` : null) }
+const ens = ensStub()
 let server: Server
 let client: Client
 let base: string
