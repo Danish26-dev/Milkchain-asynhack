@@ -1,9 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Hash } from 'viem'
-import { useTransaction, useWaitForTransactionReceipt } from 'wagmi'
+import { useTransaction } from 'wagmi'
 import { ProvenanceTag, TransactionLink } from '../../components/proof/Proof'
 import { Badge, Card, DataTable, Drawer, ErrorState, KV, LoadingBlock, Notice, PageHeader, Pager } from '../../components/ui'
-import { chainName } from '../../config/chain'
+import { appChain, chainName, publicClient } from '../../config/chain'
 import { fmtDateTime, titleCase } from '../../lib/format'
 import type { ActivityEvent, Provenance } from '../../services/api/schemas'
 import { useActivity } from '../../services/queries'
@@ -68,7 +69,7 @@ export default function ActivityPage() {
                 { key: 'ens', header: 'ENS identity', render: (a) => (a.ensName ? <span className="mono small">{a.ensName}</span> : <span className="muted">—</span>) },
                 { key: 'tx', header: 'Transaction hash', render: (a) => (isTx(a) ? <TransactionLink chainRef={a.chainRef} /> : <span className="small muted">Not a transaction</span>) },
                 { key: 'n', header: 'Network', render: (a) => (a.chainRef && isTx(a) ? chainName(a.chainRef.chainId) : <span className="muted">Off-chain</span>) },
-                { key: 's', header: 'Status', render: (a) => <StatusBadge status={a.status} /> },
+                { key: 's', header: 'Status', render: (a) => <ActivityStatus a={a} /> },
                 { key: 'p', header: 'Record', render: (a) => <ProvenanceTag value={a.provenance} /> },
               ]}
             />
@@ -88,7 +89,7 @@ function ActivityDrawer({ a, onClose }: { a: ActivityEvent | null; onClose: () =
         <>
           <div className="row">
             <ProvenanceTag value={a.provenance} />
-            <StatusBadge status={a.status} />
+            <ActivityStatus a={a} />
           </div>
           <KV
             items={[
@@ -100,7 +101,7 @@ function ActivityDrawer({ a, onClose }: { a: ActivityEvent | null; onClose: () =
             ]}
           />
           {isTx(a) ? (
-            <TxDetails hash={a.chainRef!.txHash as Hash} chainId={a.chainRef!.chainId} />
+            <TxDetails hash={a.chainRef!.txHash as Hash} chainId={a.chainRef!.chainId} expectRevert={isPolicyRefusal(a)} />
           ) : a.chainRef ? (
             <Notice tone="danger">This record carries a transaction hash but is not marked as on-chain. It is not presented as a blockchain transaction until the backend classifies it consistently.</Notice>
           ) : (
@@ -112,16 +113,36 @@ function ActivityDrawer({ a, onClose }: { a: ActivityEvent | null; onClose: () =
   )
 }
 
-function TxDetails({ hash, chainId }: { hash: Hash; chainId: number }) {
+/** A governed-account refusal: mined and reverted on purpose. Not an error. */
+const isPolicyRefusal = (a: ActivityEvent) => a.type === 'governance_execution' && a.status === 'failed' && /refus|reject/i.test(a.title)
+
+function ActivityStatus({ a }: { a: ActivityEvent }) {
+  return isPolicyRefusal(a) ? <Badge tone="yellow">Refused by policy</Badge> : <StatusBadge status={a.status} />
+}
+
+function TxDetails({ hash, chainId, expectRevert }: { hash: Hash; chainId: number; expectRevert?: boolean }) {
   const tx = useTransaction({ hash, chainId })
-  const rc = useWaitForTransactionReceipt({ hash, chainId })
+  // getTransactionReceipt returns reverted receipts; wagmi's wait hook throws on them
+  const rc = useQuery({ queryKey: ['txReceipt', chainId, hash], enabled: chainId === appChain.id, staleTime: Infinity, retry: 2, queryFn: () => publicClient.getTransactionReceipt({ hash }) })
+  const status = rc.data?.status
   return (
     <>
       <h3 className="card__title">Transaction (read from {chainName(chainId)})</h3>
       <KV
         items={[
           ['Hash', <TransactionLink chainRef={{ txHash: hash, chainId }} />],
-          ['Status', rc.isPending ? 'Waiting for receipt…' : rc.data ? <Badge tone={rc.data.status === 'success' ? 'green' : 'red'}>{rc.data.status}</Badge> : <Badge tone="yellow">Not found on chain</Badge>],
+          [
+            'Status',
+            rc.isPending ? (
+              'Waiting for receipt…'
+            ) : !rc.data ? (
+              <Badge tone="yellow">Not found on chain</Badge>
+            ) : expectRevert && status === 'reverted' ? (
+              <Badge tone="neutral">Reverted, as the account policy requires</Badge>
+            ) : (
+              <Badge tone={status === 'success' ? 'green' : 'red'}>{status}</Badge>
+            ),
+          ],
           ['Block', rc.data?.blockNumber.toString() ?? '—'],
           ['From', tx.data?.from ? <span className="hash">{tx.data.from}</span> : '—'],
           ['To', tx.data?.to ? <span className="hash">{tx.data.to}</span> : '—'],

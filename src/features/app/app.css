@@ -887,3 +887,18 @@
     justify-items: center;
   }
 }
+
+/* ENS agent-context record (markdown shown as published) */
+.agent-context {
+  margin: 0;
+  padding: var(--sp-3);
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 10px;
+  background: rgba(16, 28, 54, 0.04);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

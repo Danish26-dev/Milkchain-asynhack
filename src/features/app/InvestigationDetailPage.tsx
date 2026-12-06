@@ -27,6 +27,36 @@ export default function InvestigationDetailPage() {
   return <CaseView c={q.data} />
 }
 
+/** Who wrote the case text. Gemini text is served by the backend only after its citation guard passes. */
+function NarrativeSource({ c }: { c: Investigation }) {
+  if (c.narrative?.source === 'gemini')
+    return (
+      <Badge tone="blue" title={`Written by ${c.narrative.model ?? 'Gemini'} from the cited records${c.narrative.generatedAt ? ` on ${fmtDateTime(c.narrative.generatedAt)}` : ''}. Checked by the backend's citation guard; the deterministic text is kept below.`}>
+        AI-written from cited records
+      </Badge>
+    )
+  if (c.narrative?.source === 'deterministic') return <Badge tone="neutral">Deterministic evidence engine</Badge>
+  return null
+}
+
+/** Record IDs cited in the reasoning that exist in the case evidence. */
+function CitedRecords({ c }: { c: Investigation }) {
+  const known = new Set(c.evidence.map((e) => e.id))
+  const cited = [...new Set(c.reasoning.join(' ').match(/\b[A-Z]{2,}(?:-[A-Z0-9]+)+\b/g) ?? [])].filter((id) => known.has(id))
+  if (!cited.length) return null
+  return (
+    <p className="small" style={{ marginTop: 'var(--sp-3)' }}>
+      <span className="muted">Cited records: </span>
+      {cited.map((id, i) => (
+        <span key={id}>
+          {i > 0 && ', '}
+          <span className="mono">{id}</span>
+        </span>
+      ))}
+    </p>
+  )
+}
+
 function Section({ n, title, children, flush, actions, mooTarget }: { n: number; title: string; children: React.ReactNode; flush?: boolean; actions?: React.ReactNode; mooTarget?: string }) {
   return (
     <Card
@@ -86,7 +116,7 @@ function CaseView({ c }: { c: Investigation }) {
       <SignalCorrelation c={c} />
 
       <div className="case-grid">
-        <Section n={1} title="Investigation summary" mooTarget="investigation-report">
+        <Section n={1} title="Investigation summary" mooTarget="investigation-report" actions={<NarrativeSource c={c} />}>
           <p style={{ marginBottom: 'var(--sp-4)' }}>{c.summary}</p>
           <KV
             items={[
@@ -128,12 +158,30 @@ function CaseView({ c }: { c: Investigation }) {
         )}
       </Section>
 
-      <Section n={8} title="Master Investigator reasoning">
+      <Section n={8} title="Master Investigator reasoning" actions={<NarrativeSource c={c} />}>
+        <p className="small muted" style={{ marginBottom: 'var(--sp-3)' }}>
+          Inferred patterns, not findings. Each sentence cites the recorded evidence it rests on.
+        </p>
         <ol className="reasoning">
           {c.reasoning.map((r, i) => (
             <li key={i}>{r}</li>
           ))}
         </ol>
+        <CitedRecords c={c} />
+        {c.narrative?.source === 'gemini' && c.analysis && (
+          <details className="vr-proof" style={{ marginTop: 'var(--sp-3)' }}>
+            <summary>Show the deterministic engine&rsquo;s own text</summary>
+            <p className="small" style={{ margin: 'var(--sp-2) 0' }}>
+              {c.analysis.summary}
+            </p>
+            <ol className="reasoning">
+              {c.analysis.reasoning.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ol>
+            <p className="small muted">Source: {c.analysis.engine}</p>
+          </details>
+        )}
       </Section>
 
       <div className="case-grid">

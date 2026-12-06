@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_MAP_TILE_ATTRIBUTION?: string
   /** Public origin printed into package QR codes, e.g. https://milkchain.example. Defaults to the current origin. */
   readonly VITE_PUBLIC_APP_URL?: string
+  /** ENS Universal Resolver to read agent records through. Defaults to the Sepolia ENSv2 resolver. */
+  readonly VITE_ENS_UNIVERSAL_RESOLVER?: string
 }
 
 interface ImportMeta {

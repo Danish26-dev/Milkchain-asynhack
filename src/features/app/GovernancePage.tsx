@@ -1,24 +1,24 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { Hash, Hex } from 'viem'
-import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
+import { useQuery } from '@tanstack/react-query'
+import type { Hash } from 'viem'
 import { IconExternal } from '../../components/Icons'
 import { ProvenanceTag, TransactionLink } from '../../components/proof/Proof'
 import { Badge, Card, DataTable, EmptyState, ErrorState, KV, LoadingBlock, Modal, Notice, PageHeader, Stat } from '../../components/ui'
-import { addressUrl, appChain, chainName } from '../../config/chain'
+import { addressUrl, appChain, chainName, publicClient } from '../../config/chain'
 import { contracts } from '../../config/contracts'
-import { fmtDateTime, ROLE_LABEL, shortHex, titleCase } from '../../lib/format'
+import { fmtDateTime, ROLE_LABEL, shortHex } from '../../lib/format'
 import type { ChainRef, GovernanceExecution, GovernanceProposal } from '../../services/api/schemas'
 import { useGovernance } from '../../services/queries'
 import { StatusBadge, useParticipantIndex } from './common'
-import { useSession } from './session'
-import { TxStatus } from './web3/TxStatus'
-import { ConnectPrompt } from './web3/WalletUI'
 
+/**
+ * Read-only view of the Bloxchain governed account. Approval is a meta-transaction signed by the
+ * officer's own wallet and submitted by the broadcaster; this page shows the outcome and its
+ * transaction evidence, it never approves. (The account has no approveProposal(bytes32) function.)
+ */
 export default function GovernancePage() {
   const q = useGovernance()
-  const s = useSession()
   const idx = useParticipantIndex()
 
   if (q.isPending)
@@ -34,20 +34,25 @@ export default function GovernancePage() {
       </Card>
     )
   const g = q.data
+  const demo = g.provenance === 'demo'
   const by = (st: GovernanceProposal['status']) => g.proposals.filter((p) => p.status === st)
   const account = g.governedAccount ?? contracts.governedAccount?.address ?? null
+  const kinds = g.executions.map(classify)
+  const count = (k: ExecKind) => kinds.filter((x) => x === k).length
 
   return (
     <>
-      <PageHeader eyebrow="Web3 · Bloxchain" title="Governance" desc="Sensitive actions run through a governed smart account. The agent proposes, an authorised officer approves with their wallet, and the contract enforces who may do what." />
+      <PageHeader eyebrow="Web3 · Bloxchain" title="Governance" desc="Sensitive actions run through a governed smart account. An agent requests, an authorised officer approves with their own wallet, and the contract enforces who may do what." />
 
-      {!s.connected && <ConnectPrompt reason="Connect an authorised officer wallet to approve or reject proposals." />}
+      <Notice tone="info">
+        This page is read-only. Approval is signed by the food-safety officer&rsquo;s own wallet as a meta-transaction and submitted by the broadcaster, so no approval button exists here. Every outcome below links to its {demo ? 'demo record' : `transaction on ${appChain.name}`}.
+      </Notice>
 
       <div className="grid grid--stats" style={{ marginTop: 'var(--sp-4)' }}>
-        <Stat label="Pending proposals" value={by('pending').length} alert={by('pending').length > 0} />
-        <Stat label="Approved" value={by('approved').length + by('executed').length} />
-        <Stat label="Rejected" value={by('rejected').length} />
-        <Stat label="Executions recorded" value={g.executions.length} />
+        <Stat label="Executed on-chain" value={count('executed_onchain')} />
+        <Stat label="Refused by policy (on-chain)" value={count('refused_onchain')} />
+        <Stat label="Pending" value={count('pending')} />
+        <Stat label="Proposals executed" value={by('executed').length} />
       </div>
 
       <div className="grid grid--2" style={{ marginTop: 'var(--sp-4)' }}>
@@ -55,29 +60,44 @@ export default function GovernancePage() {
           <KV
             items={[
               ['Account', account ? <a className="hash" href={addressUrl(account, g.chainId) ?? '#'} target="_blank" rel="noopener noreferrer">{account}</a> : <span className="muted">Not configured yet</span>],
+              ['Type', 'Bloxchain BasicAccount (governed account)'],
               ['Network', chainName(g.chainId)],
-              ['Contract interface', contracts.governedAccount ? 'Configured in this build' : 'Awaiting address and ABI from Omkar'],
+              ['Role holders read from', g.rolesSource ? titleSource(g.rolesSource) : demo ? 'Demo records' : 'Backend'],
               ['Record', <ProvenanceTag value={g.provenance} />],
             ]}
           />
           <h3 className="card__title" style={{ margin: 'var(--sp-4) 0 var(--sp-2)' }}>
-            Account roles
+            Owner and configured roles
           </h3>
-          <KV items={g.roles.map((r) => [r.role, r.holders.length ? r.holders.map((h) => shortHex(h, 4)).join(', ') : <span className="muted">Not reported</span>])} />
-        </Card>
-        <Card title="Your access">
           <KV
-            items={[
-              ['Connected wallet', s.address ? <span className="hash">{s.address}</span> : 'Not connected'],
-              ['Network', s.connected ? (s.wrongNetwork ? <Badge tone="red">Wrong network</Badge> : <Badge tone="green">{appChain.name}</Badge>) : '—'],
-              ['Permission role (backend)', s.verifiedRoles.length ? s.verifiedRoles.map((r) => ROLE_LABEL[r]).join(', ') : 'None'],
-            ]}
+            items={g.roles.map((r) => [
+              r.role,
+              r.holders.length ? (
+                <span className="stack" style={{ gap: 2 }}>
+                  {r.holders.map((h) =>
+                    /^0x[0-9a-fA-F]{40}$/.test(h) ? (
+                      <a key={h} className="hash" href={addressUrl(h, g.chainId) ?? '#'} target="_blank" rel="noopener noreferrer">
+                        {shortHex(h, 5)}
+                      </a>
+                    ) : (
+                      <span key={h} className="mono small">
+                        {h}
+                      </span>
+                    ),
+                  )}
+                </span>
+              ) : (
+                <span className="muted">Not reported</span>
+              ),
+            ])}
           />
-          <h3 className="card__title" style={{ margin: 'var(--sp-4) 0 var(--sp-2)' }}>
-            Allowed operations
-          </h3>
+        </Card>
+        <Card title="Permitted operations">
+          <p className="small muted" style={{ marginBottom: 'var(--sp-3)' }}>
+            The governed account allows each function only for the listed roles. Anything else is refused on-chain.
+          </p>
           <DataTable
-            caption="Allowed operations"
+            caption="Permitted operations"
             rows={g.allowedOperations}
             rowKey={(o) => o.operation}
             columns={[
@@ -88,22 +108,9 @@ export default function GovernancePage() {
         </Card>
       </div>
 
-      <h2 className="gov-h2">Investigation proposals</h2>
-      {g.proposals.length ? (
-        <div className="stack">
-          {[...by('pending'), ...g.proposals.filter((p) => p.status !== 'pending')].map((p) => (
-            <ProposalCard key={p.id} p={p} name={idx.name} spotlight={p.id === g.proposals.find((x) => x.status === 'pending')?.id} />
-          ))}
-        </div>
-      ) : (
-        <Card>
-          <EmptyState title="No proposals" />
-        </Card>
-      )}
-
       <h2 className="gov-h2">Policy enforcement results</h2>
       <p className="small muted" style={{ marginBottom: 'var(--sp-3)' }}>
-        The allowed and rejected operations below are reported by the backend. Where a transaction hash exists, its outcome is re-read from {appChain.name} here instead of being taken on trust.
+        Where a transaction hash exists, its receipt is re-read from {appChain.name} here instead of being taken on trust. A refusal shows as a reverted transaction on the explorer: that revert is the account enforcing its policy, not an error.
       </p>
       <Card flush mooTarget="governance-results">
         <DataTable
@@ -111,64 +118,125 @@ export default function GovernancePage() {
           rows={g.executions}
           rowKey={(e) => e.id}
           columns={[
-            { key: 'op', header: 'Operation', render: (e) => <span className="mono small">{e.operation}</span> },
-            { key: 'who', header: 'Actor', render: (e) => `${e.actor} (${ROLE_LABEL[e.actorRole] ?? e.actorRole})` },
+            { key: 'op', header: 'Operation', render: (e) => <span className="small">{e.operation}</span> },
+            { key: 'who', header: 'Actor', render: (e) => <Actor e={e} chainId={g.chainId} /> },
             { key: 'o', header: 'Outcome', render: (e) => <OutcomeBadge e={e} /> },
-            { key: 'why', header: 'Reason', render: (e) => <span className="small">{e.reason ?? '—'}</span> },
+            { key: 'why', header: 'Reason', render: (e) => <span className="small mono">{e.reason ?? '—'}</span> },
             { key: 'at', header: 'When', render: (e) => fmtDateTime(e.at), className: 'nowrap' },
-            { key: 'tx', header: 'Transaction', render: (e) => (e.chainRef ? <ChainCheck chainRef={e.chainRef} /> : <span className="small muted">{e.provenance === 'demo' ? 'Demo · no transaction' : 'None'}</span>) },
+            {
+              key: 'tx',
+              header: 'Transaction',
+              render: (e) => (e.chainRef ? <ChainCheck chainRef={e.chainRef} expectRevert={classify(e) === 'refused_onchain'} /> : <span className="small muted">{e.provenance === 'demo' ? 'Demo · no transaction' : 'No transaction'}</span>),
+            },
           ]}
         />
       </Card>
-      {g.provenance === 'demo' && <Notice tone="info">These results are demo records illustrating the required scenario: an authorised processor operation succeeds, and an unauthorised distributor call is rejected by the governed account. They become real once Omkar's contracts report actual transactions.</Notice>}
+      {demo && <Notice tone="info">These are demo records illustrating the scenario: an authorised processor operation succeeds and an unauthorised distributor call is refused by the governed account. They are not on-chain transactions.</Notice>}
+
+      <h2 className="gov-h2">Investigation proposals</h2>
+      {g.proposals.length ? (
+        <div className="stack">
+          {[...by('pending'), ...g.proposals.filter((p) => p.status !== 'pending')].map((p) => (
+            <ProposalCard key={p.id} p={p} name={idx.name} spotlight={p.id === (by('pending')[0] ?? g.proposals[0])?.id} />
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <EmptyState title="No proposals" />
+        </Card>
+      )}
     </>
   )
 }
 
+type ExecKind = 'executed_onchain' | 'executed_offchain' | 'refused_onchain' | 'refused_app' | 'reverted' | 'pending' | 'demo'
+
+/** Keeps the four kinds of outcome apart, so an app-side refusal is never presented as an on-chain rejection. */
+function classify(e: GovernanceExecution): ExecKind {
+  if (e.provenance === 'demo') return 'demo'
+  if (e.outcome === 'pending') return 'pending'
+  if (e.outcome === 'reverted') return 'reverted'
+  const onchain = e.confirmedOnChain ?? (!!e.chainRef && e.provenance === 'onchain')
+  if (e.outcome === 'rejected_by_policy') return onchain && e.chainRef ? 'refused_onchain' : 'refused_app'
+  return onchain && e.chainRef ? 'executed_onchain' : 'executed_offchain'
+}
+
+const OUTCOME: Record<ExecKind, { tone: 'green' | 'red' | 'blue' | 'yellow' | 'neutral'; label: string; hint: string }> = {
+  executed_onchain: { tone: 'green', label: 'Executed on-chain', hint: 'The governed account performed this call.' },
+  executed_offchain: { tone: 'neutral', label: 'Executed (off-chain record)', hint: 'Reported by the backend without an on-chain transaction.' },
+  refused_onchain: { tone: 'red', label: 'Refused by policy', hint: 'Rejected on-chain by the account’s permissions.' },
+  refused_app: { tone: 'yellow', label: 'Refused by application policy', hint: 'Refused by Milk Chain before reaching the chain. Not an on-chain rejection.' },
+  reverted: { tone: 'red', label: 'Reverted', hint: 'The transaction failed on-chain.' },
+  pending: { tone: 'blue', label: 'Pending', hint: 'Requested; awaiting the required approval.' },
+  demo: { tone: 'neutral', label: 'Demo record', hint: 'Illustrative demo data, not a transaction.' },
+}
+
 function OutcomeBadge({ e }: { e: GovernanceExecution }) {
-  const t = { executed: 'green', rejected_by_policy: 'red', reverted: 'red', pending: 'blue' } as const
+  const k = classify(e)
+  // demo rows keep their scenario outcome visible, clearly marked as demo
+  const label = k === 'demo' ? (e.outcome === 'rejected_by_policy' ? 'Refused by policy · demo' : e.outcome === 'executed' ? 'Executed · demo' : `${e.outcome} · demo`) : OUTCOME[k].label
   return (
-    <Badge tone={t[e.outcome]} dot>
-      {e.outcome === 'rejected_by_policy' ? 'Rejected by policy' : titleCase(e.outcome)}
-    </Badge>
+    <span className="stack" style={{ gap: 2 }} data-outcome={k}>
+      <Badge tone={k === 'demo' ? (e.outcome === 'rejected_by_policy' ? 'red' : 'green') : OUTCOME[k].tone} dot>
+        {label}
+      </Badge>
+      <span className="small muted">{OUTCOME[k].hint}</span>
+    </span>
   )
 }
 
-/** Re-reads a reported transaction's receipt from the chain. */
-function ChainCheck({ chainRef }: { chainRef: ChainRef }) {
-  const r = useWaitForTransactionReceipt({ hash: chainRef.txHash as Hash, chainId: chainRef.chainId })
+function Actor({ e, chainId }: { e: GovernanceExecution; chainId: number }) {
+  const role = ROLE_LABEL[e.actorRole] ?? e.actorRole.replace(/_/g, ' ')
+  return /^0x[0-9a-fA-F]{40}$/.test(e.actor) ? (
+    <span className="stack" style={{ gap: 2 }}>
+      <span className="small">{role}</span>
+      <a className="hash" href={addressUrl(e.actor, chainId) ?? '#'} target="_blank" rel="noopener noreferrer">
+        {shortHex(e.actor, 4)}
+      </a>
+    </span>
+  ) : (
+    <span className="small">
+      {e.actor} ({role})
+    </span>
+  )
+}
+
+function titleSource(s: string) {
+  return s === 'chain' || s === 'onchain' ? `Read live from ${appChain.name}` : s
+}
+
+/** Re-reads a reported transaction's receipt from the chain. An intended policy revert is not shown as an error. */
+function ChainCheck({ chainRef, expectRevert }: { chainRef: ChainRef; expectRevert?: boolean }) {
+  // getTransactionReceipt returns reverted receipts as-is; wagmi's wait hook throws on them, which
+  // would hide exactly the refusals this page must prove.
+  const r = useQuery({
+    queryKey: ['txReceipt', chainRef.chainId, chainRef.txHash],
+    enabled: chainRef.chainId === appChain.id,
+    staleTime: Infinity,
+    retry: 2,
+    queryFn: () => publicClient.getTransactionReceipt({ hash: chainRef.txHash as Hash }),
+  })
+  const status = r.data?.status
   return (
     <span className="stack" style={{ gap: 4 }}>
       <TransactionLink chainRef={chainRef} />
-      {r.isPending ? <span className="small muted">Checking chain…</span> : r.data ? <Badge tone={r.data.status === 'success' ? 'green' : 'red'}>{r.data.status === 'success' ? 'Success on-chain' : 'Reverted on-chain'}</Badge> : <Badge tone="yellow">Not found on chain</Badge>}
+      {r.isPending && chainRef.chainId === appChain.id ? (
+        <span className="small muted">Checking chain…</span>
+      ) : r.isError ? (
+        <Badge tone="yellow">{/not be found|not found/i.test((r.error as Error).message) ? 'Not found on chain' : 'Could not reach the chain'}</Badge>
+      ) : !r.data ? (
+        <Badge tone="yellow">Not checked (different network)</Badge>
+      ) : expectRevert ? (
+        <Badge tone={status === 'reverted' ? 'neutral' : 'yellow'}>{status === 'reverted' ? 'Reverted on-chain, as the policy requires' : 'Unexpected: succeeded on-chain'}</Badge>
+      ) : (
+        <Badge tone={status === 'success' ? 'green' : 'red'}>{status === 'success' ? 'Success on-chain' : 'Reverted on-chain'}</Badge>
+      )}
     </span>
   )
 }
 
 function ProposalCard({ p, name, spotlight }: { p: GovernanceProposal; name: (id: string) => string; spotlight?: boolean }) {
-  const s = useSession()
-  const qc = useQueryClient()
-  const [confirm, setConfirm] = useState<'approve' | 'reject' | null>(null)
   const [evidence, setEvidence] = useState(false)
-  const write = useWriteContract()
-  const c = contracts.governedAccount
-
-  const blockers: string[] = []
-  if (p.status !== 'pending') blockers.push('This proposal is no longer pending.')
-  if (!c) blockers.push('The governed account contract is not configured in this build.')
-  if (!p.onchainId) blockers.push('This proposal has no on-chain proposal ID.')
-  if (!s.connected) blockers.push('Connect your wallet.')
-  else if (s.wrongNetwork) blockers.push(`Switch your wallet to ${appChain.name}.`)
-  if (s.connected && !s.verifiedRoles.includes('food_safety_officer')) blockers.push('The backend has not registered this wallet as a food safety officer.')
-  const can = blockers.length === 0
-
-  const send = (kind: 'approve' | 'reject') => {
-    setConfirm(null)
-    write.writeContract(
-      { address: c!.address, abi: c!.abi, functionName: kind === 'approve' ? 'approveProposal' : 'rejectProposal', args: [p.onchainId as Hex], chainId: appChain.id },
-      { onSettled: () => qc.invalidateQueries({ queryKey: ['getGovernance'] }) },
-    )
-  }
 
   return (
     <article className={`card proposal proposal--${p.status}`} data-moo-target={spotlight ? 'governance-proposal' : undefined}>
@@ -194,61 +262,20 @@ function ProposalCard({ p, name, spotlight }: { p: GovernanceProposal; name: (id
         items={[
           ['Risk explanation', p.riskExplanation],
           ['Affected distributor', p.distributorId ? name(p.distributorId) : '—'],
-          ['Related production batches', p.batchIds.join(', ')],
+          ['Related production batches', p.batchIds.join(', ') || '—'],
           ['Required approval', p.requiredApproval],
           ['Proposed by', <span className="mono">{p.proposedBy}</span>],
           ['Proposed', fmtDateTime(p.proposedAt)],
-          ['On-chain proposal', p.onchainId ? <span className="hash">{shortHex(p.onchainId, 8)}</span> : 'Not on-chain'],
+          ['On-chain record', p.onchainId ? <span className="hash">{shortHex(p.onchainId, 8)}</span> : 'Not on-chain'],
           ['Transaction', <TransactionLink chainRef={p.chainRef} fallback="None" />],
         ]}
       />
       <div className="row proposal__actions">
-        <button className="ibtn ibtn--primary" disabled={!can || write.isPending} onClick={() => setConfirm('approve')}>
-          Approve
-        </button>
-        <button className="ibtn ibtn--danger" disabled={!can || write.isPending} onClick={() => setConfirm('reject')}>
-          Reject
-        </button>
         <button className="ibtn" onClick={() => setEvidence(true)}>
           View evidence
         </button>
       </div>
-      {!can && p.status === 'pending' && (
-        <ul className="blockers">
-          {blockers.map((b) => (
-            <li key={b}>{b}</li>
-          ))}
-        </ul>
-      )}
-      <TxStatus hash={write.data} signing={write.isPending} error={write.error} />
-
-      <Modal
-        open={!!confirm}
-        onClose={() => setConfirm(null)}
-        title={confirm === 'approve' ? 'Approve this proposal?' : 'Reject this proposal?'}
-        footer={
-          <>
-            <button className="ibtn" onClick={() => setConfirm(null)}>
-              Cancel
-            </button>
-            <button className={`ibtn ${confirm === 'approve' ? 'ibtn--primary' : 'ibtn--danger'}`} onClick={() => confirm && send(confirm)}>
-              Open wallet to {confirm}
-            </button>
-          </>
-        }
-      >
-        <p>{p.action}</p>
-        <KV
-          items={[
-            ['Contract', c ? <span className="hash">{c.address}</span> : '—'],
-            ['Function', <span className="mono">{confirm === 'approve' ? 'approveProposal' : 'rejectProposal'}(bytes32)</span>],
-            ['Proposal ID', <span className="hash">{p.onchainId}</span>],
-            ['Network', appChain.name],
-            ['From', <span className="hash">{s.address}</span>],
-          ]}
-        />
-        <p className="small muted">Your wallet will show the transaction and ask you to confirm. Milk Chain never signs for you. The contract decides whether your role may perform this action.</p>
-      </Modal>
+      {p.status === 'pending' && <p className="small muted">Awaiting the officer&rsquo;s signature in their own wallet. Milk Chain cannot approve on anyone&rsquo;s behalf.</p>}
 
       <Modal open={evidence} onClose={() => setEvidence(false)} title={`Evidence for ${p.id}`}>
         <ul className="evidence">

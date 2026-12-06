@@ -8,6 +8,7 @@ import { fmtDateTime, shortHex } from '../../lib/format'
 import type { Agent } from '../../services/api/schemas'
 import { useAgents } from '../../services/queries'
 import { AgentStatus } from './AgentNetworkPage'
+import { AGENT_CONTEXT_KEY, AGENT_MCP_KEY, AGENT_WEB_KEY, agentRegistrationKey, parseRegistryId } from '../../lib/ensAgent'
 import { ensState, useEnsRecords } from './ens'
 
 const ensAppUrl = (name: string) => `https://${appChain.id === 11155111 ? 'sepolia.' : ''}app.ens.domains/${name}`
@@ -53,10 +54,38 @@ export default function AgentDirectoryPage() {
   )
 }
 
+/** Per-agent ENS keys: the standard set plus the ENSIP-25 registration key when the backend reports a registry. */
+function useAgentEns(a: Agent | null) {
+  const ref = parseRegistryId(a?.registryId)
+  const regKey = ref ? agentRegistrationKey(ref) : null
+  const ens = useEnsRecords(a?.ensName, regKey ? [regKey] : [])
+  return { ens, ref, regKey, linked: !!(regKey && ens.data?.texts[regKey]) }
+}
+
+/** First meaningful line of the markdown agent-context record, for the card. */
+function contextSummary(md: string) {
+  const line = md
+    .split('\n')
+    .map((l) => l.replace(/^#+\s*/, '').replace(/\*\*/g, '').trim())
+    .find((l) => l && !/^[a-z0-9-]+\.milkchain\.eth$/i.test(l))
+  return line && line.length > 160 ? `${line.slice(0, 157)}…` : (line ?? md.slice(0, 160))
+}
+
+function RegistryValue({ a, linked }: { a: Agent; linked: boolean }) {
+  if (!a.registryId) return <span className="muted">None</span>
+  return (
+    <span className="row" style={{ gap: 6 }}>
+      <span className="hash">ERC-8004 #{parseRegistryId(a.registryId)?.agentId ?? a.registryId}</span>
+      <Badge tone={linked ? 'green' : 'yellow'}>{linked ? 'Linked in ENS (ENSIP-25)' : 'Backend only, no ENS link record'}</Badge>
+    </span>
+  )
+}
+
 function AgentCard({ a, onInspect }: { a: Agent; onInspect: () => void }) {
-  const ens = useEnsRecords(a.ensName)
+  const { ens, linked } = useAgentEns(a)
   const st = ensState(ens, a.account)
-  const mcp = ens.data?.texts['com.milkchain.mcp'] ?? a.mcpEndpoint
+  const mcp = ens.data?.texts[AGENT_MCP_KEY] ?? a.mcpEndpoint
+  const context = ens.data?.texts[AGENT_CONTEXT_KEY]
   return (
     <article className="card agent-card" data-moo-target={`agent-${a.ensName.split('.')[0]}`}>
       <header className="agent-card__head">
@@ -74,11 +103,21 @@ function AgentCard({ a, onInspect }: { a: Agent; onInspect: () => void }) {
       <p className="small">{ens.data?.texts.description ?? a.description}</p>
       <KV
         items={[
-          ['Agent role', ens.data?.texts['com.milkchain.role'] ?? a.role],
-          ['Agent context', ens.data?.texts['com.milkchain.context'] ?? <span className="muted">No context record</span>],
-          ['MCP endpoint', mcp ? <span className="hash">{mcp}</span> : <span className="muted">Not published</span>],
+          ['Agent role', a.role],
+          ['Agent context', context ? contextSummary(context) : ens.isPending ? <span className="muted">Resolving…</span> : <span className="muted">No agent-context record</span>],
+          [
+            'MCP endpoint',
+            mcp ? (
+              <span className="row" style={{ gap: 6 }}>
+                <span className="hash">{mcp}</span>
+                {ens.data?.texts[AGENT_MCP_KEY] ? null : <Badge tone="neutral">Backend only</Badge>}
+              </span>
+            ) : (
+              <span className="muted">Not published</span>
+            ),
+          ],
           ['Associated account', ens.data?.address ? <span className="hash">{shortHex(ens.data.address, 5)}</span> : a.account ? <span className="hash">{shortHex(a.account, 5)} (backend)</span> : <span className="muted">None</span>],
-          ['Registry ID', ens.data?.texts['com.milkchain.registry'] ?? a.registryId ?? <span className="muted">None</span>],
+          ['Registry ID', <RegistryValue a={a} linked={linked} />],
           ['Network', chainName(a.chainId)],
         ]}
       />
@@ -110,9 +149,14 @@ function ResolutionBadge({ state }: { state: ReturnType<typeof ensState> }) {
 }
 
 function AgentDrawer({ agent: a, onClose }: { agent: Agent | null; onClose: () => void }) {
-  const ens = useEnsRecords(a?.ensName)
+  const { ens, regKey, linked } = useAgentEns(a)
   const st = ensState(ens, a?.account)
-  const mcpEns = ens.data?.texts['com.milkchain.mcp']
+  const mcpEns = ens.data?.texts[AGENT_MCP_KEY]
+  const context = ens.data?.texts[AGENT_CONTEXT_KEY]
+  const recordRows: [string, React.ReactNode][] = [AGENT_CONTEXT_KEY, AGENT_MCP_KEY, AGENT_WEB_KEY, ...(regKey ? [regKey] : [])].map((k) => [
+    k,
+    ens.data?.texts[k] ? <span className="hash">{k === AGENT_CONTEXT_KEY ? `${ens.data.texts[k].length} characters (shown below)` : ens.data.texts[k]}</span> : <span className="muted">Not set</span>,
+  ])
   return (
     <Drawer open={!!a} onClose={onClose} title={a?.ensName ?? ''}>
       {a && (
@@ -134,9 +178,16 @@ function AgentDrawer({ agent: a, onClose }: { agent: Agent | null; onClose: () =
               ['Normalised name', ens.data?.name ?? a.ensName],
               ['Resolver', ens.data?.resolver ? <span className="hash">{ens.data.resolver}</span> : '—'],
               ['Address record', ens.data?.address ? <a className="hash" href={addressUrl(ens.data.address) ?? '#'} target="_blank" rel="noopener noreferrer">{ens.data.address}</a> : '—'],
-              ...(Object.entries(ens.data?.texts ?? {}) as [string, string][]).map(([k, v]) => [k, <span className="hash">{v}</span>] as [string, React.ReactNode]),
+              ['Resolved through', <span className="hash">ENSv2 Universal Resolver {shortHex(env.ensUniversalResolver, 4)}</span>],
+              ...recordRows,
             ]}
           />
+          {context && (
+            <>
+              <h3 className="card__title">Agent context (agent-context record)</h3>
+              <pre className="agent-context">{context}</pre>
+            </>
+          )}
           <h3 className="card__title">Backend agent record</h3>
           <KV
             items={[
@@ -144,7 +195,8 @@ function AgentDrawer({ agent: a, onClose }: { agent: Agent | null; onClose: () =
               ['Registered (per backend)', a.registered ? 'Yes' : 'No'],
               ['Account', a.account ?? '—'],
               ['MCP endpoint', a.mcpEndpoint ?? '—'],
-              ['Registry ID (ERC-8004)', a.registryId ?? '—'],
+              ['Registry ID (ERC-8004)', a.registryId ? <span className="hash">{a.registryId}</span> : '—'],
+              ['ENSIP-25 link record', a.registryId ? (linked ? 'Present on-chain' : 'Not found on-chain') : '—'],
               ['Last active', fmtDateTime(a.lastActiveAt)],
             ]}
           />
@@ -162,7 +214,7 @@ function AgentDrawer({ agent: a, onClose }: { agent: Agent | null; onClose: () =
               <Badge tone={mcpEns ? 'green' : 'neutral'}>{mcpEns ? 'From ENS record' : 'From backend only'}</Badge>
             </div>
           ) : (
-            <p className="small muted">No MCP endpoint is published in ENS (text record com.milkchain.mcp) or by the backend.</p>
+            <p className="small muted">No MCP endpoint is published in ENS (text record agent-endpoint[mcp]) or by the backend.</p>
           )}
           <div className="row">
             <CopyButton value={a.ensName} label="Copy identity" />

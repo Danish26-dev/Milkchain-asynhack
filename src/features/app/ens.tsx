@@ -2,38 +2,51 @@ import { useQuery } from '@tanstack/react-query'
 import { normalize } from 'viem/ens'
 import { Badge } from '../../components/ui'
 import { appChain, publicClient } from '../../config/chain'
+import { env } from '../../config/env'
+import { AGENT_CONTEXT_KEY, AGENT_MCP_KEY, AGENT_WEB_KEY } from '../../lib/ensAgent'
 import { shortHex } from '../../lib/format'
 
 /**
- * Text-record keys the frontend reads for agent identities. PROPOSED, to be
- * confirmed with Omkar's ENS configuration (docs/FRONTEND_INTEGRATION.md).
+ * Text records read for every agent name. These are the standard keys Omkar published on Sepolia
+ * (ENSIP-26 agent-context / agent-endpoint[...]); there are no com.milkchain.* records.
  */
-export const ENS_TEXT_KEYS = ['description', 'url', 'com.milkchain.role', 'com.milkchain.mcp', 'com.milkchain.context', 'com.milkchain.registry'] as const
+export const ENS_TEXT_KEYS = ['description', 'url', AGENT_CONTEXT_KEY, AGENT_MCP_KEY, AGENT_WEB_KEY] as const
 
 export type EnsRecords = {
   name: string
   address: `0x${string}` | null
   resolver: `0x${string}` | null
-  texts: Partial<Record<(typeof ENS_TEXT_KEYS)[number], string>>
+  /** Text records that exist, keyed by record key. Missing records are absent, never empty strings. */
+  texts: Record<string, string>
 }
 
-/** Resolves a name directly on-chain via the ENS Universal Resolver. Never trusts a backend "registered" flag. */
-export function useEnsRecords(name: string | null | undefined) {
+// Resolve through the same ENSv2 Universal Resolver the backend uses, not viem's built-in default.
+const ur = appChain.id === 11155111 ? { universalResolverAddress: env.ensUniversalResolver } : {}
+
+/**
+ * Resolves a name directly on-chain via the ENS Universal Resolver. Never trusts a backend
+ * "registered" flag. `extraKeys` adds per-name keys, such as the ENSIP-25 registration record.
+ */
+export function useEnsRecords(name: string | null | undefined, extraKeys: readonly string[] = []) {
+  const keys = [...ENS_TEXT_KEYS, ...extraKeys]
   return useQuery({
-    queryKey: ['ens', appChain.id, name],
+    queryKey: ['ens', appChain.id, name, keys.join('|')],
     enabled: !!name,
     staleTime: 10 * 60_000,
     retry: 1,
     queryFn: async (): Promise<EnsRecords> => {
       const n = normalize(name!)
-      const resolver = await publicClient.getEnsResolver({ name: n }).catch(() => null)
+      const resolver = await publicClient.getEnsResolver({ name: n, ...ur }).catch(() => null)
       if (!resolver || /^0x0{40}$/i.test(resolver)) return { name: n, address: null, resolver: null, texts: {} }
-      const [address, ...texts] = await Promise.all([publicClient.getEnsAddress({ name: n }).catch(() => null), ...ENS_TEXT_KEYS.map((key) => publicClient.getEnsText({ name: n, key }).catch(() => null))])
+      const [address, ...texts] = await Promise.all([
+        publicClient.getEnsAddress({ name: n, ...ur }).catch(() => null),
+        ...keys.map((key) => publicClient.getEnsText({ name: n, key, ...ur }).catch(() => null)),
+      ])
       return {
         name: n,
         address: address ?? null,
         resolver,
-        texts: Object.fromEntries(ENS_TEXT_KEYS.map((k, i) => [k, texts[i] ?? undefined]).filter(([, v]) => v)) as EnsRecords['texts'],
+        texts: Object.fromEntries(keys.map((k, i) => [k, texts[i]] as const).filter((e): e is readonly [string, string] => !!e[1])),
       }
     },
   })

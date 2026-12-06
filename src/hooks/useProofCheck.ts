@@ -46,5 +46,8 @@ export function useProofCheck(v: Verification | undefined): ProofResult {
   else if (!q.data || q.data === ZERO) onchain = { state: 'not_committed' }
   else onchain = v?.proof && q.data.toLowerCase() === v.proof.root.toLowerCase() ? { state: 'match', root: q.data } : { state: 'mismatch', root: q.data }
 
-  return { proof, onchain, onchainVerified: proof.ok && onchain.state === 'match' }
+  // ON-CHAIN VERIFIED needs all three to agree: the device-checked Merkle proof, the root read from
+  // the registry, and the backend's batchCommitment (docs/API.md). A missing commitment never passes.
+  const commitmentMatches = onchain.state === 'match' && !!v?.batchCommitment && v.batchCommitment.root.toLowerCase() === onchain.root.toLowerCase()
+  return { proof, onchain, onchainVerified: proof.ok && commitmentMatches }
 }
