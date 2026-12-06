@@ -181,6 +181,47 @@ describe('authorisation', () => {
   })
 })
 
+describe('contract additions from the frontend (cartons, scan recording)', () => {
+  const id = (n: number) => `MC-PKG-${String(n).padStart(6, '0')}`
+  const post = (body: unknown) => fetch(`${base}/scans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+  it('lists a lot\'s cartons in the LotCarton shape', async () => {
+    const page = await get(S.Page(S.LotCarton), '/lots/MC-BLR-2026-001/cartons?pageSize=4')
+    expect(page.total).toBe(10)
+    expect(page.items[0].packageIds).toHaveLength(24)
+    expect(page.items[0].shipmentId).toMatch(/^MC-SHP-/)
+  })
+
+  it('aroundPackageId returns the page that contains that package\'s carton', async () => {
+    const page = await get(S.Page(S.LotCarton), `/lots/MC-BLR-2026-001/cartons?pageSize=2&aroundPackageId=${id(100)}`)
+    expect(page.items.some((c) => c.packageIds.includes(id(100)))).toBe(true)
+    expect((await fetch(`${base}/lots/MC-BLR-2026-002/cartons?aroundPackageId=${id(1)}`)).status).toBe(404)
+  })
+
+  it('accepts the frontend POST /scans body and says a tokenless scan is not counted', async () => {
+    // Exactly what src/services/api/http.ts recordScan sends today (no token).
+    const r = await post({ packageId: id(130), sessionId: 'demo-phone-A', location: { lat: 12.9784, lng: 77.6408 }, source: 'consumer' })
+    expect(r.status).toBe(201)
+    const body = await r.json()
+    expect(S.ScanRecorded.safeParse(body).success).toBe(true)
+    expect(body.counted).toBe(false)
+    expect(body.notCountedReason).toMatch(/No QR token/)
+  })
+
+  it('reproduces the Counterfeit Lab flow live when the QR token is forwarded', async () => {
+    const pid = id(140)
+    const t = deriveToken(config.QR_TOKEN_SECRET, pid)
+    const scan = async (device: string, lat: number, lng: number) => S.ScanRecorded.parse(await (await post({ packageId: pid, sessionId: device, token: t, location: { lat, lng }, source: 'consumer' })).json())
+    const a = await scan('demo-phone-A', 12.9784, 77.6408) // Indiranagar
+    const b = await scan('demo-phone-A', 12.9784, 77.6408) // same phone again
+    const c = await scan('demo-phone-B', 12.9698, 77.75) // Whitefield, ~12 km away
+    expect(a.verification.duplicateAssessment?.assessment).not.toBe('suspicious')
+    expect(b.verification.duplicateAssessment?.scanCount).toBe(1)
+    expect(c.verification.duplicateAssessment?.assessment).toBe('suspicious')
+    expect(c.verification.status).toBe('suspicious')
+  })
+})
+
 describe('QR images and revocation', () => {
   const pid = 'MC-PKG-000190'
   const officer = { Authorization: `Bearer ${config.OFFICER_API_KEY}`, 'content-type': 'application/json' }
