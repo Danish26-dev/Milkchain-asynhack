@@ -12,6 +12,7 @@ import type { ComplaintCategory } from '../../services/api/schemas'
 import { drafts, type ComplaintDraft } from '../../services/db'
 import { useVerification } from '../../services/queries'
 import { emitGuide, onGuideCommand } from '../guide/events'
+import { acceptFor, attachmentProblem } from './complaintRules'
 import { STATE_LABEL, submitDraft } from './draftSync'
 import './NewComplaintPage.css'
 
@@ -23,9 +24,6 @@ export const CATEGORIES: { value: ComplaintCategory; label: string; hint: string
   { value: 'product_mismatch', label: 'Product mismatch', hint: 'Contents do not match the label' },
   { value: 'other', label: 'Other', hint: 'Anything else' },
 ]
-
-const PHOTO_MAX = 5 * 1024 * 1024
-const INVOICE_MAX = 8 * 1024 * 1024
 
 type Errors = Partial<Record<'category' | 'retailerName' | 'purchaseLocation' | 'purchaseDate' | 'description' | 'photo' | 'invoice', string>>
 
@@ -39,6 +37,11 @@ function validate(d: ComplaintDraft): Errors {
   const len = d.description.trim().length
   if (len < 20) e.description = `Describe the problem in at least 20 characters (${len}/20).`
   else if (len > 2000) e.description = 'Keep the description under 2,000 characters.'
+  // re-check attachments: a draft saved before these rules may hold a file the backend refuses
+  const photo = attachmentProblem('photo', d.photo)
+  if (photo) e.photo = photo
+  const invoice = attachmentProblem('invoice', d.invoice)
+  if (invoice) e.invoice = invoice
   return e
 }
 
@@ -130,12 +133,12 @@ export default function NewComplaintPage() {
     const f = e.target.files?.[0]
     setErrors((x) => ({ ...x, [kind]: undefined }))
     if (!f) return
-    const okType = kind === 'photo' ? f.type.startsWith('image/') : f.type.startsWith('image/') || f.type === 'application/pdf'
-    const max = kind === 'photo' ? PHOTO_MAX : INVOICE_MAX
-    if (!okType || f.size > max) {
+    const problem = attachmentProblem(kind, f)
+    if (problem) {
       e.target.value = ''
-      return setErrors((x) => ({ ...x, [kind]: !okType ? (kind === 'photo' ? 'Choose an image file.' : 'Choose an image or PDF.') : `File must be ${max / 1024 / 1024} MB or smaller.` }))
+      return setErrors((x) => ({ ...x, [kind]: problem }))
     }
+    // one file per kind: a new choice replaces the previous one
     setD({ ...d, [kind]: f, [`${kind}Name`]: f.name })
   }
 
@@ -168,6 +171,12 @@ export default function NewComplaintPage() {
     setD({ ...d, state: online ? 'submitting' : 'queued' })
     const result = await submitDraft(d)
     setD(result)
+    // show the backend's field problems on their fields and move focus to the first one
+    if (result.state === 'failed' && result.fieldErrors && Object.keys(result.fieldErrors).length) {
+      setErrors(result.fieldErrors as Errors)
+      const firstBad = Object.keys(result.fieldErrors)[0]
+      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[name="${firstBad}"]`)?.focus())
+    }
     if (result.state === 'submitted' && result.complaintId) {
       emitGuide('complaint-submitted', { complaintId: result.complaintId, reference: result.reference })
       toast.success(isDemo ? 'Demo report saved on this device.' : 'Report submitted to Milk Chain.')
@@ -301,8 +310,8 @@ export default function NewComplaintPage() {
             <p className="field__hint">{d.description.trim().length} / 2000</p>
             {err('description')}
           </div>
-          <FileField label="Photograph" hint="Optional · image up to 5 MB" name="photo" id={`${id}-photo`} accept="image/*" fileName={d.photoName} preview={d.photo} onChange={onFile('photo')} onClear={() => setD({ ...d, photo: null, photoName: null })} error={err('photo')} />
-          <FileField label="Invoice or receipt" hint="Optional · image or PDF up to 8 MB" name="invoice" id={`${id}-invoice`} accept="image/*,application/pdf" fileName={d.invoiceName} onChange={onFile('invoice')} onClear={() => setD({ ...d, invoice: null, invoiceName: null })} error={err('invoice')} />
+          <FileField label="Photograph" hint="Optional · one JPEG, PNG or WebP photo, up to 5 MB" name="photo" id={`${id}-photo`} accept={acceptFor('photo')} fileName={d.photoName} preview={d.photo} onChange={onFile('photo')} onClear={() => setD({ ...d, photo: null, photoName: null })} error={err('photo')} />
+          <FileField label="Invoice or receipt" hint="Optional · one JPEG, PNG, WebP or PDF, up to 5 MB" name="invoice" id={`${id}-invoice`} accept={acceptFor('invoice')} fileName={d.invoiceName} onChange={onFile('invoice')} onClear={() => setD({ ...d, invoice: null, invoiceName: null })} error={err('invoice')} />
         </section>
 
         <div className="cx-actions">

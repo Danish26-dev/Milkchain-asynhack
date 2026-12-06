@@ -81,11 +81,17 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind
   readonly status?: number
   readonly endpoint?: string
-  constructor(kind: ApiErrorKind, message: string, opts: { status?: number; endpoint?: string } = {}) {
+  /** Backend error code (docs/API.md "Errors"), e.g. ens_unavailable. */
+  readonly code?: string
+  /** Field-level validation problems from a 400; `path` is the payload field name. */
+  readonly issues?: { path: string; message: string }[]
+  constructor(kind: ApiErrorKind, message: string, opts: { status?: number; endpoint?: string; code?: string; issues?: { path: string; message: string }[] } = {}) {
     super(message)
     this.name = 'ApiError'
     this.kind = kind
     this.status = opts.status
     this.endpoint = opts.endpoint
+    this.code = opts.code
+    this.issues = opts.issues
   }
 }

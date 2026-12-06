@@ -5,6 +5,7 @@ import { api } from '../../services/api'
 import type { NewComplaint } from '../../services/api/schemas'
 import { ApiError } from '../../services/api/types'
 import { drafts, myComplaints, type ComplaintDraft } from '../../services/db'
+import { submissionProblems } from './complaintRules'
 
 export function draftToComplaint(d: ComplaintDraft): NewComplaint {
   if (!d.category) throw new Error('Category missing')
@@ -39,13 +40,14 @@ export async function submitDraft(d: ComplaintDraft): Promise<ComplaintDraft> {
   try {
     await drafts.put({ ...d, state: 'submitting', error: null })
     const c = await api.submitComplaint(draftToComplaint(d), { photo: d.photo, invoice: d.invoice })
-    const done: ComplaintDraft = { ...d, state: 'submitted', error: null, complaintId: c.id, reference: c.reference }
+    const done: ComplaintDraft = { ...d, state: 'submitted', error: null, fieldErrors: null, complaintId: c.id, reference: c.reference }
     await drafts.put(done)
     await myComplaints.put({ id: c.id, reference: c.reference, packageId: c.packageId, productName: d.productName, submittedAt: c.submittedAt, demo: env.mode === 'demo' })
     return done
   } catch (e) {
     const network = e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout')
-    const next: ComplaintDraft = { ...d, state: network ? 'queued' : 'failed', error: network ? null : (e as Error).message }
+    const p = network ? null : submissionProblems(e)
+    const next: ComplaintDraft = { ...d, state: network ? 'queued' : 'failed', error: p ? (p.general ?? 'Some fields need attention.') : null, fieldErrors: p?.fields ?? null }
     await drafts.put(next)
     return next
   } finally {

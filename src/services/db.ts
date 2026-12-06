@@ -29,6 +29,8 @@ export type ComplaintDraft = {
   invoiceName: string | null
   state: DraftState
   error: string | null
+  /** Per-field problems the backend reported for the last failed submission (400 issues). */
+  fieldErrors?: Partial<Record<string, string>> | null
   complaintId: string | null
   reference: string | null
   createdAt: string

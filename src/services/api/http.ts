@@ -31,13 +31,21 @@ async function request<T extends z.ZodTypeAny>(schema: T, path: string, init: Re
   if (res.status === 404) throw new ApiError('not_found', 'Record not found.', { status: 404, endpoint: path })
   if (!res.ok) {
     let msg = `Backend returned ${res.status}.`
+    let code: string | undefined
+    let issues: { path: string; message: string }[] | undefined
     try {
+      // { message, code, issues?: [{ path, message }] } (docs/API.md "Conventions")
       const body = await res.json()
       if (typeof body?.message === 'string') msg = body.message
+      if (typeof body?.code === 'string') code = body.code
+      if (Array.isArray(body?.issues))
+        issues = body.issues
+          .filter((i: unknown): i is { path: unknown; message: unknown } => !!i && typeof i === 'object')
+          .map((i: { path: unknown; message: unknown }) => ({ path: Array.isArray(i.path) ? i.path.join('.') : String(i.path ?? ''), message: String(i.message ?? '') }))
     } catch {
       /* non-JSON error body */
     }
-    throw new ApiError('http', msg, { status: res.status, endpoint: path })
+    throw new ApiError('http', msg, { status: res.status, endpoint: path, code, issues })
   }
 
   const json = await res.json().catch(() => {
