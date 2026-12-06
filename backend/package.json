@@ -29,6 +29,7 @@
   "dependencies": {
     "@bloxchain/contracts": "^2.0.0",
     "@bloxchain/sdk": "^2.0.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
