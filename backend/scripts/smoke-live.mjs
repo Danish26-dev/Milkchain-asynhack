@@ -12,7 +12,8 @@ console.log(`health: ${h.status} packages=${h.packages} scans=${h.scans} cases=$
 
 const agents = await get('/agents')
 for (const a of agents.items) console.log(`${a.ensName.padEnd(28)} registered=${a.registered} status=${a.status} account=${a.account}`)
-console.log('investigator registryId:', agents.items.find((a) => a.ensName === 'investigator.milkchain.eth').registryId)
+console.log(`agents discovered: ${agents.total}`)
+console.log('investigator registryId:', agents.items.find((a) => a.ensName === 'investigator.milkchain.eth')?.registryId ?? 'NOT FOUND (investigator missing from /agents)')
 
 const g = await get('/governance')
 console.log(`\ngovernedAccount=${g.governedAccount} executions=${g.executions.length} proposals=${g.proposals.length}`)
