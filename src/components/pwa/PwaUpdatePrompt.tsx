@@ -2,13 +2,25 @@ import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
-/** Registers the service worker and tells the user when a new version is ready. */
+const CHECK_EVERY_MS = 30 * 60_000
+
+/**
+ * Registers the service worker. With registerType "autoUpdate" a new version installs, takes over
+ * and reloads the page by itself. We also look for one whenever the app returns to the foreground
+ * and every 30 minutes, so an installed PWA that stays open still picks up a deploy.
+ */
 export function PwaUpdatePrompt() {
   const {
-    needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
-    updateServiceWorker,
   } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (!registration) return
+      const check = () => {
+        if (document.visibilityState === 'visible' && navigator.onLine) registration.update().catch(() => {})
+      }
+      setInterval(check, CHECK_EVERY_MS)
+      document.addEventListener('visibilitychange', check)
+    },
     onRegisterError: (e) => console.warn('Service worker registration failed', e),
   })
 
@@ -17,16 +29,6 @@ export function PwaUpdatePrompt() {
     toast.success('Milk Chain is ready to work offline.', { id: 'pwa-offline' })
     setOfflineReady(false)
   }, [offlineReady, setOfflineReady])
-
-  useEffect(() => {
-    if (!needRefresh) return
-    toast('A new version of Milk Chain is available.', {
-      id: 'pwa-update',
-      duration: Infinity,
-      action: { label: 'Update', onClick: () => updateServiceWorker(true) },
-      cancel: { label: 'Later', onClick: () => setNeedRefresh(false) },
-    })
-  }, [needRefresh, setNeedRefresh, updateServiceWorker])
 
   return null
 }

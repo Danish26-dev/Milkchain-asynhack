@@ -75,8 +75,9 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'phone' ? [basicSsl()] : []),
     offlineChunkGraph(),
     VitePWA({
-      // "prompt" lets the app show an "update available" notice instead of silently swapping code
-      registerType: 'prompt',
+      // "autoUpdate": a new deploy activates on its own and the page reloads, so nobody keeps an old
+      // build. Complaint drafts live in IndexedDB and tour progress in localStorage, so nothing is lost.
+      registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: ['favicon-32.png', 'favicon-48.png', 'apple-touch-icon.png', 'brand/milkchain-logo-128.png'],
       manifest: {
@@ -100,6 +101,9 @@ export default defineConfig(({ mode }) => ({
         shortcuts: [{ name: 'Scan a product', short_name: 'Scan', url: '/consumer/scan', icons: [{ src: '/pwa-192.png', sizes: '192x192' }] }],
       },
       workbox: {
+        // with autoUpdate: a new worker activates at once and takes control of open pages
+        skipWaiting: true,
+        clientsClaim: true,
         // app shell: every route is served from the precached index.html when offline
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
