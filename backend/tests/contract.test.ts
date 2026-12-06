@@ -236,6 +236,14 @@ describe('on-chain integration surfaces', () => {
   })
 })
 
+describe('chain self-check', () => {
+  it('reports 503 until a chain snapshot exists (no verifier in tests)', async () => {
+    const r = await fetch(`${base}/chain/verification`)
+    expect(r.status).toBe(503)
+    expect((await r.json()).code).toBe('chain_pending')
+  })
+})
+
 describe('contract additions from the frontend (cartons, scan recording)', () => {
   const id = (n: number) => `MC-PKG-${String(n).padStart(6, '0')}`
   const post = (body: unknown) => fetch(`${base}/scans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
