@@ -1,4 +1,4 @@
-import { createPublicClient, http, keccak256, parseAbi, toHex, type Address, type Hex, type PublicClient } from 'viem'
+import { TransactionReceiptNotFoundError, createPublicClient, http, keccak256, parseAbi, toHex, type Address, type Hex, type PublicClient } from 'viem'
 import { sepolia } from 'viem/chains'
 import { GuardController } from '@bloxchain/sdk'
 import { CONTRACTS, PRINCIPALS } from './agent-accounts.ts'
@@ -40,6 +40,7 @@ export class ChainVerifier implements ChainVerifierLike {
   private snap: ChainSnapshot | null = null
   private error: string | null = null
   private timer: NodeJS.Timeout | null = null
+  private running: Promise<ChainSnapshot | null> | null = null
   private readonly client: PublicClient
 
   constructor(
@@ -66,23 +67,43 @@ export class ChainVerifier implements ChainVerifierLike {
   }
   stop() {
     if (this.timer) clearInterval(this.timer)
+    this.timer = null
   }
 
-  async refresh(): Promise<ChainSnapshot | null> {
+  /** One refresh at a time: a slow RPC must not stack overlapping runs. */
+  refresh(): Promise<ChainSnapshot | null> {
+    this.running ??= this.doRefresh().finally(() => {
+      this.running = null
+    })
+    return this.running
+  }
+
+  private async doRefresh(): Promise<ChainSnapshot | null> {
     try {
       const c = this.client
       const reg = CONTRACTS.registry as Address
       const read = <T>(functionName: string, args: unknown[] = []) => c.readContract({ address: reg, abi: registryAbi, functionName, args } as never) as Promise<T>
 
       const hashes = [...new Set(this.records.entries.filter((e) => e.kind === 'transaction' && e.hash).map((e) => e.hash!))]
-      const receiptList = await Promise.all(
-        hashes.map((h) =>
-          c.getTransactionReceipt({ hash: h }).then(
-            (r) => [h, { status: r.status, block: Number(r.blockNumber) }] as const,
-            () => [h, null] as const,
-          ),
-        ),
-      )
+      // Only "receipt not found" means the transaction is missing. Any other error (timeout, 429) aborts this
+      // refresh so the last good snapshot is kept, instead of reporting real transactions as missing.
+      // Fetched 10 at a time to stay under public-RPC rate limits.
+      const receiptList: (readonly [Hex, { status: 'success' | 'reverted'; block: number } | null])[] = []
+      for (let i = 0; i < hashes.length; i += 10) {
+        receiptList.push(
+          ...(await Promise.all(
+            hashes.slice(i, i + 10).map((h) =>
+              c.getTransactionReceipt({ hash: h }).then(
+                (r) => [h, { status: r.status, block: Number(r.blockNumber) }] as const,
+                (e: unknown) => {
+                  if (e instanceof TransactionReceiptNotFoundError) return [h, null] as const
+                  throw e
+                },
+              ),
+            ),
+          )),
+        )
+      }
 
       // Role-gated views on the governed account are read "as" the broadcaster (an eth_call sender, no key).
       const gc = new GuardController(c as never, undefined, CONTRACTS.governedAccount, sepolia, PRINCIPALS.broadcaster)
@@ -91,7 +112,8 @@ export class ChainVerifier implements ChainVerifierLike {
         gc.getBroadcasters(),
         gc.getRecovery(),
         gc.getTimeLockPeriodSec(),
-        ...AGENT_ROLE_NAMES.map((n) => gc.getAuthorizedWallets(keccak256(toHex(n)), PRINCIPALS.broadcaster).catch(() => [] as Address[])),
+        // No catch: an RPC failure must not look like "this role has no holders".
+        ...AGENT_ROLE_NAMES.map((n) => gc.getAuthorizedWallets(keccak256(toHex(n)), PRINCIPALS.broadcaster)),
       ])
 
       const [governor, count, blockNumber] = await Promise.all([read<Address>('governor'), read<bigint>('proposalCount'), c.getBlockNumber()])
@@ -114,6 +136,8 @@ export class ChainVerifier implements ChainVerifierLike {
       this.error = null
     } catch (e) {
       this.error = `${new Date().toISOString()}: ${(e as Error).message.split('\n')[0].slice(0, 200)}`
+      // With no snapshot yet, /chain/verification answers 503; retry soon rather than at the next 5-minute tick.
+      if (!this.snap && this.timer) setTimeout(() => void this.refresh(), 30_000).unref()
     }
     return this.snap
   }
