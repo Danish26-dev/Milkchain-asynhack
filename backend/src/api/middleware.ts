@@ -4,7 +4,8 @@ import { ZodError } from 'zod'
 import type { Config } from '../config.ts'
 import { PolicyError } from '../agents/roles.ts'
 import { UnknownPackageError } from '../package-identity/scans.ts'
-import type { SiweAuth } from '../auth/siwe.ts'
+import multer from 'multer'
+import { SiweError, type SiweAuth } from '../auth/siwe.ts'
 
 export type ApiRole = 'administrator' | 'food_safety_officer' | 'processor'
 
@@ -47,8 +48,14 @@ export function requireRole(config: Config, auth: SiweAuth | null, ...roles: Api
 /** Fixed-window in-memory limiter for public write endpoints. Per-IP, per-bucket. */
 export function rateLimit(opts: { windowMs: number; max: number; bucket: string }) {
   const hits = new Map<string, { n: number; reset: number }>()
+  let sweepAt = 0
   return (req: Request, res: Response, next: NextFunction) => {
     const now = Date.now()
+    // Drop expired windows once per window so the map does not grow with every distinct IP.
+    if (now >= sweepAt) {
+      for (const [k, v] of hits) if (v.reset <= now) hits.delete(k)
+      sweepAt = now + opts.windowMs
+    }
     const key = `${opts.bucket}:${req.ip}`
     const h = hits.get(key)
     if (!h || h.reset <= now) {
@@ -79,8 +86,14 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
   if (err instanceof UnknownPackageError) return void res.status(404).json({ message: err.message, code: 'unknown_package' })
   if (err instanceof PolicyError) return void res.status(403).json({ message: err.message, code: err.code })
+  if (err instanceof SiweError) return void res.status(err.code === 'rate_limited' ? 429 : 401).json({ message: err.message, code: err.code })
   if ((err as { code?: string }).code === 'LIMIT_FILE_SIZE') return void res.status(413).json({ message: 'Attachment is too large (max 5 MB).', code: 'file_too_large' })
+  if (err instanceof multer.MulterError) return void res.status(400).json({ message: `Invalid upload: ${err.message}. Send at most one "photo" and one "invoice".`, code: 'bad_upload' })
   if ((err as { type?: string }).type === 'entity.parse.failed') return void res.status(400).json({ message: 'Malformed JSON body.', code: 'bad_json' })
+  if ((err as { type?: string }).type === 'entity.too.large') return void res.status(413).json({ message: 'Request body is too large.', code: 'body_too_large' })
+  // Other client errors raised by body parsers / busboy (malformed multipart, bad encoding) carry a 4xx status.
+  const status = (err as { status?: number; statusCode?: number }).status ?? (err as { statusCode?: number }).statusCode
+  if (typeof status === 'number' && status >= 400 && status < 500) return void res.status(status).json({ message: err instanceof Error ? err.message : 'Bad request.', code: 'bad_request' })
   console.error('[unhandled]', err instanceof Error ? err.stack : err)
   res.status(500).json({ message: 'Internal server error.', code: 'internal' })
 }
