@@ -27,9 +27,15 @@ async function defaultGenerator(config: Config): Promise<Generate | null> {
   return vertexGenerate(config.GOOGLE_CLOUD_PROJECT, config.GOOGLE_CLOUD_LOCATION, config.GEMINI_MODEL)
 }
 
-async function liveEns(): Promise<EnsReader> {
-  const { ensAddress, ensText } = await import('./integrations/ens/resolve.ts')
-  return { address: ensAddress, text: ensText }
+/**
+ * Live ENS reader. Agent discovery scans the subname registry's events starting at the block it was
+ * deployed in, taken from the committed transaction log (docs/deployments.json).
+ */
+async function liveEns(state: AppState): Promise<EnsReader> {
+  const { liveEnsReader } = await import('./integrations/ens/fleet.ts')
+  const deploy = state.chain.entries.find((e) => e.step.startsWith('Deploy subname registry proxy') && e.status === 'success' && e.block)
+  if (!deploy?.block) throw new Error('docs/deployments.json has no subname registry deployment block; cannot discover agents.')
+  return liveEnsReader(BigInt(deploy.block))
 }
 
 export async function createApp(config: Config, deps: AppDeps = {}): Promise<{ app: Express; state: AppState }> {
@@ -37,7 +43,7 @@ export async function createApp(config: Config, deps: AppDeps = {}): Promise<{ a
   const state = new AppState(config, deps.chain, new Narrator(generate, generate ? config.GEMINI_MODEL : null))
   // The investigator runs once at start so the case list is populated for judging.
   state.runAnalysis()
-  const directory = new AgentDirectory(deps.ens ?? (await liveEns()))
+  const directory = new AgentDirectory(deps.ens ?? (await liveEns(state)))
   const verifier =
     deps.verifier !== undefined
       ? deps.verifier
