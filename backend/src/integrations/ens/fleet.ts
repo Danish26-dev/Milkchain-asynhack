@@ -18,6 +18,7 @@ const SEPOLIA = 11155111
 
 const erc721Abi = parseAbi(['function ownerOf(uint256 tokenId) view returns (address)'])
 const CHUNK = 10_000n
+const HEAD_LAG = 3n
 
 /**
  * Incremental log scan: remembers the last block read and fetches only new blocks, in bounded chunks
@@ -29,10 +30,12 @@ function scanner<T>(fetch: (from: bigint, to: bigint) => Promise<T[]>, fromBlock
   let running: Promise<T[]> | null = null
   return () =>
     (running ??= (async () => {
-      const latest = await publicClient.getBlockNumber()
+      // Stay a few blocks behind the head: the public RPC is load-balanced, and a node one block behind the
+      // one that answered getBlockNumber rejects a range ending at that block ("Invalid parameters").
+      const latest = (await publicClient.getBlockNumber()) - HEAD_LAG
       while (next <= latest) {
         const to = next + CHUNK - 1n < latest ? next + CHUNK - 1n : latest
-        found.push(...(await fetch(next, to)))
+        found.push(...(await fetch(next, to).catch(() => fetch(next, to))))
         next = to + 1n
       }
       return found

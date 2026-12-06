@@ -65,6 +65,16 @@ Every on-chain transaction, including failed ones, is listed with its hash in `d
 | Wallet sign-in in the UI | Not built. No privileged action is performed from the frontend; listed as future work |
 | Workshop transcripts | Not available on our side either |
 
+## Omkar update (6 December 2026) on Danish's requests above
+
+| Item | Status |
+| --- | --- |
+| `CORS_ORIGINS`, `PUBLIC_APP_URL`, `SIWE_DOMAIN` | Done. API revision `milkchain-api-00007-sw2`. Both frontend URLs (`…742778314054.asia-south1.run.app` and `…jfr54bovza-el.a.run.app`) get CORS headers, localhost entries kept, other origins refused. `/auth/nonce` returns the frontend domain. These are now the deploy script's defaults, so a redeploy cannot revert them |
+| `agent-endpoint[web]` | Done on all six names, including `lab.milkchain.eth` (6 Sepolia txs in `deployments.json`), each read back from the chain |
+| Judge QR codes | Done for `MC-PKG-000002`, `000004`, `000005`, `000006`, `000008` (genuine, `verified`) and `000003` (copied, `suspicious`). Links point at the live frontend and carry the server's real tokens; each token checked against the live API (a wrong token gives `invalid`). Sent privately, not committed, because the links contain tokens |
+| `confirmedOnChain` | The API omits it (instead of `null`) until the chain snapshot exists, to match the new optional-boolean schema |
+| Bug audit | 14 backend fixes with regression tests (118 tests): consumer free text kept out of public case evidence, scan GPS rounded to ~1 km, 4xx instead of 500 for bad uploads and bodies, 502 instead of an empty agent list when Sepolia is unreachable |
+
 ## Ownership
 
 | Danish | Omkar |

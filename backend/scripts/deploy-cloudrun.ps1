@@ -12,9 +12,10 @@ param(
   [string]$Project = 'milkyway-515410',
   [string]$Region = 'asia-south1',
   [string]$Service = 'milkchain-api',
-  [string]$CorsOrigins = 'http://localhost:5173,https://localhost:5173',
-  [string]$PublicAppUrl = 'https://localhost:5173',
-  [string]$SiweDomain = 'localhost:5173',
+  # The deployed frontend (both Cloud Run URL forms) plus local development.
+  [string]$CorsOrigins = 'https://milkchain-frontend-742778314054.asia-south1.run.app,https://milkchain-frontend-jfr54bovza-el.a.run.app,http://localhost:5173,https://localhost:5173',
+  [string]$PublicAppUrl = 'https://milkchain-frontend-742778314054.asia-south1.run.app',
+  [string]$SiweDomain = 'milkchain-frontend-742778314054.asia-south1.run.app',
   [string]$GeminiModel = 'gemini-3.5-flash'
 )
 $ErrorActionPreference = 'Stop'

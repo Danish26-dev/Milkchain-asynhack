@@ -1,7 +1,7 @@
 // Generates real, scannable QR links for judges from the DEPLOYED server (its own token secret).
 // The processor key is read from the PROCESSOR_KEY env var, never printed. Output goes to a folder
 // OUTSIDE the repository (QR links contain tokens and must not be published on GitHub).
-// Usage: PROCESSOR_KEY=... node scripts/judge-qr.mjs <apiBase> <outDir>
+// Usage: PROCESSOR_KEY=... node scripts/judge-qr.mjs <apiBase> <outDir> [MC-PKG-000002 MC-PKG-000003 ...]
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -41,7 +41,17 @@ for (const [id, l] of links) {
     break
   }
 }
-const set = [...picks, copied, ...(uncommitted ? [uncommitted] : [])]
+// Optional explicit ids after <outDir> replace the automatic picks (e.g. the ids the frontend walkthrough uses).
+const explicit = process.argv.slice(4).map((s) => s.toUpperCase())
+const set = explicit.length
+  ? await Promise.all(
+      explicit.map(async (id) => {
+        if (!links.has(id)) throw new Error(`${id} is not an issued package`)
+        const v = await verify(id)
+        return { id, role: v.status === 'suspicious' ? 'copied' : links.get(id).lotId === 'MC-BLR-2026-002' ? 'uncommitted-lot' : 'genuine', v }
+      }),
+    )
+  : [...picks, copied, ...(uncommitted ? [uncommitted] : [])]
 
 mkdirSync(outDir, { recursive: true })
 let md = `# Judge QR set (generated from ${base})\n\n**Private: contains QR tokens. Do not commit or post publicly.**\n\nScan with the Milk Chain in-app scanner. The link host is the server's PUBLIC_APP_URL; once the frontend has a public URL these are regenerated so a phone camera opens them directly.\n\n| Package | What it shows | Lot | Retailer | Status now |\n| --- | --- | --- | --- | --- |\n`
