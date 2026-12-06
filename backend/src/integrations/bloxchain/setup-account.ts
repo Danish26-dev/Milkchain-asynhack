@@ -3,7 +3,8 @@ import { formatEther, type Abi, type Address, type Hex } from 'viem'
 import { sepolia } from 'viem/chains'
 import official from '@bloxchain/contracts/official-deployed-addresses.json' with { type: 'json' }
 import { BasicFactory, SecureOwnable, assertNetworkIsOfficial, assertOwnedAccount, basicFactorySendGasLimit, getOfficialBasicMint, resolveOfficialNetwork } from '@bloxchain/sdk'
-import { addressOf, publicClient, readLog, record, sendAndRecord, wallet } from '../common.ts'
+import { addressOf, publicClient, record, sendAndRecord, wallet } from '../common.ts'
+import { ACCOUNT_STEP, REGISTRY_STEP, loggedAddress } from './lib.ts'
 
 /**
  * Step 1 of the Bloxchain integration (Sepolia):
@@ -13,17 +14,10 @@ import { addressOf, publicClient, readLog, record, sendAndRecord, wallet } from 
  *   c. bind the registry to the account, so only the governed account can ever write to it
  * Idempotent: each part is detected on-chain and skipped when already done. Run: npm run blox:account
  */
-export const REGISTRY_STEP = 'MilkChainRegistry contract'
-export const ACCOUNT_STEP = 'Bloxchain governed account (BasicAccount)'
 const TIMELOCK_SEC = 86_400n // BasicAccount minimum. The demo uses the meta-approval path, which the protocol does not time-lock.
 
 const artifact = JSON.parse(readFileSync(new URL('../../../../contracts/build/MilkChainRegistry.json', import.meta.url), 'utf8')) as { abi: Abi; bytecode: Hex }
 const hasCode = async (a: Address) => ((await publicClient.getCode({ address: a })) ?? '0x') !== '0x'
-
-export function loggedAddress(step: string): Address | null {
-  const hit = readLog().filter((e) => e.kind === 'contract' && e.step === step).at(-1)
-  return (hit?.address as Address | undefined) ?? null
-}
 
 // a. registry
 let registry = loggedAddress(REGISTRY_STEP)
