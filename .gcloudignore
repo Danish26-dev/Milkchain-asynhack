@@ -1,0 +1,17 @@
+# Files uploaded by `gcloud run deploy --source` / `gcloud builds submit` for the FRONTEND image.
+# The backend, contracts, local env files and git history are never uploaded.
+.gcloudignore
+.git
+.gitignore
+node_modules/
+dist/
+backend/
+contracts/
+docs/
+private-notes/
+.kiro/
+.vscode/
+*.log
+.env
+.env.*
+!.env.example

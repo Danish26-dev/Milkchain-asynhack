@@ -1,0 +1,17 @@
+# Only the frontend sources go into the image build context.
+.git
+node_modules
+dist
+backend
+contracts
+docs
+private-notes
+.kiro
+.vscode
+*.log
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+.gcloudignore
