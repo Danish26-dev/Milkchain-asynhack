@@ -10,18 +10,6 @@
 Milk Chain is a consumer-verified dairy authenticity and investigation network that connects package-level identity, supply-chain traceability, quantity reconciliation and evidence-backed AI investigation.
 </p>
 
-| | |
-| --- | --- |
-| **Live app** | https://milkchain-frontend-742778314054.asia-south1.run.app |
-| **Judge walkthrough** | https://milkchain-frontend-742778314054.asia-south1.run.app/demo/judge |
-| **Backend API** | https://milkchain-api-742778314054.asia-south1.run.app/api ([backend README](./backend/README.md), [API reference](./docs/API.md)) |
-| **On-chain self-check** | https://milkchain-api-742778314054.asia-south1.run.app/api/chain/verification (12 checks against Sepolia) |
-| **MCP server** | https://milkchain-api-742778314054.asia-south1.run.app/api/mcp |
-| **GitHub** | https://github.com/Danish26-dev/Milkchain-asynhack |
-| **Network** | Ethereum Sepolia (chain id 11155111) |
-| **Builder feedback** | [`FEEDBACK.md`](./FEEDBACK.md) |
-| **All addresses and transactions** | [`docs/DEPLOYMENTS.md`](./docs/DEPLOYMENTS.md) |
-
 ---
 
 ## The problem
