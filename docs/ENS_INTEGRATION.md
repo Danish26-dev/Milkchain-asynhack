@@ -12,7 +12,7 @@ milkchain.eth                    owner 0x34684d…   ENSIP-26 agent-context (nam
 └─ investigator.milkchain.eth    addr 0x12c644…    agent-context, agent-endpoint[mcp] + ENSIP-25 agent-registration (ERC-8004 #11836)
 ```
 
-(`milkchain.eth` also carries `agent-endpoint[mcp]`.)
+All five names also carry `agent-endpoint[mcp]`, ENSIP-28 owned accounts (`accounts[11155111]`, a signed proof per account, `accounts-chains`) and ENSIP-31 `payment-preference` (USDC on Sepolia first, then Sepolia ETH).
 
 - `milkchain.eth` was registered through the **ENSv2** ETH Registrar on Sepolia (commit, 60 s wait, reveal), with its own **Permissioned Resolver** proxy and **UserRegistry** subname registry, both deployed through the ENSv2 Verifiable Factory using the documented salt schemes.
 - Subnames live in that registry. Each agent's own account is the owner of its name and is its `addr` record (agent-owned identity).
@@ -25,7 +25,9 @@ milkchain.eth                    owner 0x34684d…   ENSIP-26 agent-context (nam
 | ENSIP-26 | `agent-context` on every name (Markdown: role, capabilities, account, "simulated; proposes, never enforces") | Resolves on-chain |
 | ENSIP-25 | `agent-registration[<ERC-7930 registry>][11836]` = `1` on `investigator.milkchain.eth` | Both directions: registry owner = ENS `addr`, and the registration file names the ENS name |
 | ERC-8004 | Investigator registered in the official Sepolia Identity Registry; registration file stored on-chain as a `data:` URI and back-references the registry and agent id | `register-agent.ts` checks |
-| ERC-7930 | Registry address encoding for the ENSIP-25 key | Unit test reproduces the ENSIP-25 mainnet example byte for byte |
+| ENSIP-28 | Each name lists its agent account, with an EIP-712 consent signature from that account (expiry included) | The API verifies the signature on every read (ecrecover, or ERC-1271 for contracts). An agent whose `addr` has not signed is reported `degraded`, `registered: false` |
+| ENSIP-31 | `payment-preference`: ERC-7930 entries, USDC (Sepolia) then native ETH | Parsed and served as `paymentPreferences`; a malformed record is ignored as the spec requires |
+| ERC-7930 | Registry address encoding for the ENSIP-25 key and the ENSIP-31 entries | Unit test reproduces the ENSIP-25 mainnet example byte for byte |
 | ENSv2 Enhanced Access Control | Investigator key holds `ROLE_SET_TEXT` scoped to the `agent-context` key only (`grantSetterRoles`) | 1 allowed write, 2 on-chain rejections with `EACUnauthorizedAccountRoles` |
 
 ## Agent discovery (ENS → MCP)
@@ -41,20 +43,34 @@ npm run ens:discover -- investigator.milkchain.eth
 
 No URL is hardcoded: the endpoint comes from the on-chain record.
 
+## The fleet is the ENS subtree
+
+The API holds no list of agents, addresses or roles. On each request (60 s cache) it:
+
+1. Reads `LabelRegistered` events from `milkchain.eth`'s subname registry, starting at its deployment block, and keeps labels whose `getStatus` is still REGISTERED. Registering a new subname adds an agent; letting one lapse removes it.
+2. Resolves each name through the Universal Resolver: `addr`, `agent-context`, `agent-endpoint[mcp]`, `payment-preference`.
+3. Takes role, description and capabilities from the `agent-context` text.
+4. Trusts the address only if it signed ENSIP-28 consent for that name.
+5. Looks up the ERC-8004 entry owned by that address and sets `registryId` only if the name's ENSIP-25 record confirms it.
+
+`npm run ens:fleet` prints the same result from a terminal and needs no keys. `GET /api/chain/verification` cross-checks ENS against Bloxchain: each agent role on the governed account must be held by the address its ENS name resolves to.
+
 ## Backend API (reads the chain live)
 
 | Endpoint | Behaviour |
 | --- | --- |
-| `GET /api/agents` | Resolves each name via the Universal Resolver (60 s cache). `registered: true` only if `addr` equals the agent's known account **and** `agent-context` exists. `registryId` is set only when the ENSIP-25 record is present. RPC failure gives `status: "unknown"`, never a guess |
-| `GET /api/agents/:ensName/resolve` | Address, records, expected account, `accountMatches`, resolver used. Only names under `milkchain.eth` (not an open ENS proxy) |
-| `GET /api/agents/:ensName/capabilities` | Declared capabilities, the role's allowed actions and the on-chain `agent-context` |
+| `GET /api/agents` | The discovered fleet. `registered: true` only with an `addr`, an `agent-context` and verified ENSIP-28 consent. Extra fields: `accountConsent`, `ownedAccounts`, `paymentPreferences`, `discoveredFrom`. RPC failure gives `status: "unknown"`, never a guess |
+| `GET /api/agents/:ensName/resolve` | Address, records, `ownedAccounts` (with verification result), `paymentPreferences`, `erc8004`, `accountConsent`, resolver used. Only names under `milkchain.eth` (not an open ENS proxy) |
+| `GET /api/agents/:ensName/capabilities` | Role and capabilities from `agent-context`, the role's allowed actions, the MCP endpoint. `404` if the name is not registered in the subtree |
 
 ## Decisions and limits
 
 - **Sepolia, not mainnet.** Agreed by the team; ENSv2 is not live on mainnet, and the delegated-permission feature exists only in ENSv2.
 - **Resolver roles are per resolver instance, not per name** (ENSv2 design). The `agent-context` grant therefore covers that key on every name this resolver serves. A per-agent resolver would scope it to one name; not done for time.
 - **`agent-endpoint[web]` is not set yet.** It needs the frontend's public URL; a localhost link would be misleading.
-- ENSIP-28 was not read; the ENS workshop transcript was not available. The ETHGlobal prize page returned HTTP 403 to automated fetches, so this was built against the ENS docs and ENSIPs directly.
+- **Event scan, not an indexer.** Discovery reads registry logs over RPC from one block. That suits a fleet of a few names; a large fleet would use the ENS subgraph.
+- **Payment preference is published and served, not yet used to pay.** No agent in this demo charges for its work.
+- Built against the ENS docs and ENSIPs directly; the ETHGlobal prize page returned HTTP 403 to automated fetches.
 
 ## Frontend notes (Danish)
 
