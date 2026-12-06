@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { AppState } from '../state.ts'
 import { HttpError, rateLimit, requireRole } from './middleware.ts'
 import { paginate, presentComplaint, presentInvestigation, presentInvestigationSummary, presentLot, presentOverview, presentParticipant, presentTest, presentVerification, riskByParticipant } from './presenters.ts'
-import { AgentDirectory, SEPOLIA_CHAIN_ID } from './agents.ts'
+import { AgentDirectory, PARENT, SEPOLIA_CHAIN_ID } from './agents.ts'
 import { AGENT_ACCOUNTS, CONTRACTS, PRINCIPALS } from '../integrations/agent-accounts.ts'
 import { ChainRecords } from '../integrations/chain-records.ts'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
@@ -28,7 +28,9 @@ const MAX_UPLOAD = 5 * 1024 * 1024
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD, files: 2, fields: 5 },
-  fileFilter: (_req, file, cb) => cb(null, /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.mimetype)),
+  // Refuse unsupported types instead of silently dropping them, so the user knows the file was not attached.
+  fileFilter: (_req, file, cb) =>
+    /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.mimetype) ? cb(null, true) : cb(new HttpError(415, `Unsupported attachment type ${file.mimetype}. Use JPEG, PNG, WebP or PDF.`, 'unsupported_media_type')),
 })
 
 /** The state is read through a getter because POST /simulation/reset replaces its contents. */
@@ -84,7 +86,8 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
 
   const Scan = z.object({
     packageId: PackageIdParam,
-    sessionId: z.string().min(8).max(100),
+    // The frontend's ScanInput.deviceId only requires min(1); a stricter bound here returned 400 to real clients.
+    sessionId: z.string().trim().min(1).max(100),
     token: z.string().max(64).nullish(),
     location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracyM: z.number().min(0).nullish() }).nullish(),
     source: z.enum(['consumer', 'retailer', 'distributor']).default('consumer'),
@@ -339,27 +342,40 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
   })
 
   /* Agents: live ENS resolution, cached for 60 s. */
-  r.get('/agents', async (_req, res) => {
+  // Each uncached agent read fans out to several RPC calls, so these public routes are rate limited.
+  const ensLimit = rateLimit({ windowMs: 60_000, max: 120, bucket: 'ens' })
+  // If the fleet cannot be read from Sepolia, say so (502) instead of answering "no agents" or "unknown agent".
+  const fleet = async () => {
+    try {
+      return await directory.names()
+    } catch (e) {
+      throw new HttpError(502, `Could not read the agent fleet from ENS on Sepolia: ${(e as Error).message.split('\n')[0].slice(0, 160)}`, 'ens_unavailable')
+    }
+  }
+  r.get('/agents', ensLimit, async (req, res) => {
+    const { page, pageSize } = q(req)
     // The fleet is discovered from milkchain.eth's subname registry; nothing is listed from code.
-    const items = await directory.list()
-    res.json({ items, page: 1, pageSize: items.length, total: items.length })
+    const items = await Promise.all((await fleet()).map((n) => directory.present(n)))
+    res.json(paginate(items, page, pageSize))
   })
-  const ensName = (req: Request) => {
+  /** A name under milkchain.eth that is the parent or a registered agent; anything else is 400 / 404. */
+  const ensName = async (req: Request) => {
     const name = String(req.params.ensName).toLowerCase()
     if (!AgentDirectory.isOurs(name)) throw new HttpError(400, 'Only names under milkchain.eth can be resolved here.', 'bad_name')
+    if (name !== PARENT && !(await fleet()).includes(name)) throw new HttpError(404, 'No agent is registered under this name in milkchain.eth.', 'not_found')
     return name
   }
-  r.get('/agents/:ensName/resolve', async (req, res) => {
-    const name = ensName(req)
+  r.get('/agents/:ensName/resolve', ensLimit, async (req, res) => {
+    const name = await ensName(req)
     const rz = await directory.resolve(name)
     if (rz.error) throw new HttpError(502, `ENS resolution failed: ${rz.error}`, 'ens_unavailable')
     // ENSIP-28: the resolved address is trusted only if it signed consent to be listed under this name.
     const consent = !!rz.address && rz.ownedAccounts.some((o) => o.verified && o.account.toLowerCase() === rz.address!.toLowerCase())
     res.json({ ...rz, chainId: SEPOLIA_CHAIN_ID, universalResolver: CONTRACTS.ensUniversalResolver, accountConsent: consent, provenance: 'onchain' })
   })
-  r.get('/agents/:ensName/capabilities', async (req, res) => {
-    const name = ensName(req)
-    if (!(await directory.names()).includes(name)) throw new HttpError(404, 'No agent is registered under this name in milkchain.eth.', 'not_found')
+  r.get('/agents/:ensName/capabilities', ensLimit, async (req, res) => {
+    const name = await ensName(req)
+    if (name === PARENT) throw new HttpError(404, `${PARENT} is the namespace, not an agent.`, 'not_found')
     const agent = await directory.present(name)
     const rz = await directory.resolve(name)
     const role = agent.role
