@@ -18,9 +18,17 @@ const Env = z.object({
   PROCESSOR_API_KEY: z.string().min(12).default('dev-processor-key-change-me'),
   /** Public base URL of the consumer app, used in QR links. */
   PUBLIC_APP_URL: z.string().default('http://localhost:5173'),
-  /** Optional. Enables Gemini narration of investigations. Deterministic analysis never needs it. */
-  GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  /**
+   * Gemini narration on Vertex AI (no API key: Application Default Credentials, e.g. the Cloud Run
+   * service account). Off unless GEMINI_ENABLED=true. Deterministic analysis never needs it.
+   */
+  GEMINI_ENABLED: z.enum(['true', 'false']).default('false'),
+  GOOGLE_CLOUD_PROJECT: z.string().optional(),
+  GOOGLE_CLOUD_LOCATION: z.string().default('global'),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash'),
+  /** Wallet sign-in (SIWE): the domain shown in the message, and how long a session lasts. */
+  SIWE_DOMAIN: z.string().optional(),
+  SESSION_TTL_MIN: z.coerce.number().int().min(5).max(24 * 60).default(120),
 })
 
 export type Config = z.infer<typeof Env>
