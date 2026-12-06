@@ -4,39 +4,46 @@ Shared board for Danish (frontend, product) and Omkar (backend, agents, ENS, Blo
 
 Deadline: **6 December 2026, 10 PM IST.** Branch: `main` only. Never force-push.
 
+Every on-chain transaction, including failed ones, is listed with its hash in `docs/deployments.json`.
+
 ## Completed (works and is tested)
 
 | Area | Owner | Notes |
 | --- | --- | --- |
 | Deterministic Bengaluru simulation | Omkar | 24 participants, 3 milk batches (1 rejected), 2 lots, 360 packages, 15 cartons, 11 shipments |
-| Package identity engine | Omkar | Unique ids, HMAC tokens, Merkle proofs matching `src/lib/merkle.ts` |
+| Package identity engine | Omkar | Unique ids, HMAC tokens, Merkle proofs matching `src/lib/merkle.ts`, QR SVG, one-way revocation |
 | Duplicate detection | Omkar | Repeat visits and family scans stay normal; 15 planted copies flagged |
 | Complaint API | Omkar | Multipart, idempotent, redacted public view |
 | Investigation case | Omkar | `MC-CASE-2026-001`, high risk, suspect `DIST-014`, evidence-cited |
-| REST API for the frontend contract | Omkar | All 17 contract endpoints validated against Danish's Zod schemas (`backend/tests/contract.test.ts`) |
+| REST API for the frontend contract | Omkar | Validated against Danish's Zod schemas, including `LotCarton` and `ScanRecorded` (`backend/tests/contract.test.ts`, 60 tests) |
+| ENS on Sepolia (ENSv2) | Omkar | `milkchain.eth` + `processor`, `distributor`, `retailer`, `investigator` subnames, each with `addr` and ENSIP-26 `agent-context`; all resolve through the ENSv2 Universal Resolver (`npm run ens:check`) |
+| ERC-8004 + ENSIP-25 | Omkar | Investigator is agent **#11836** on the Sepolia Identity Registry; `agent-registration[...]` record verified both directions |
+| ENSv2 delegated permission | Omkar | Investigator key may write only its `agent-context`: 1 allowed write, 2 on-chain rejections (`EACUnauthorizedAccountRoles`) |
+| Bloxchain governed account | Omkar | BasicAccount `0x281F96AF02a2dA86B2505D53441694bf3DEDe306` (owner = officer, separate broadcaster and recovery). Registry `0x9bfba648cda3f51d48070b81e34b8976a7d7ef31` bound to it. Roles, per-step permissions and allowlist configured; distributor holds no permission on lab evidence |
 | Frontend app and demo adapter | Danish | See `docs/FRONTEND_INTEGRATION.md` |
 
 ## In progress
 
 | Who | What |
 | --- | --- |
-| Omkar | ENS research and `milkchain.eth` on Sepolia (needs a funded Sepolia wallet and workshop notes) |
-| Omkar | Bloxchain governed account design |
+| Omkar | Bloxchain demos: allowed `registerLot`, rejected distributor `commitLabEvidence`, officer-approved investigator proposal |
+| Omkar | `GET /agents` and `/agents/:ensName/resolve` reading the live ENS records (still the placeholder right now) |
+| Omkar | Real `GET /governance` and governance routes from the governed account |
 | Danish | Switching verify page to call `POST /scans` and live-mode wiring |
 
 ## Blocked / needs a decision
 
 | Item | Needed from | Detail |
 | --- | --- | --- |
-| Sepolia wallet and test ETH | Omkar (self) | A deployer key held in a local `.env` only |
-| ENS and ParticleCS workshop transcripts | Danish | The brief says they are "supplied with the project" but they are not in the repository. Please add them (for example under `docs/references/`) or share them |
-| `POST /scans` from the verify page | Danish | `GET …/verification` does not record scans. Without the POST, real consumer scans will not reach the investigator |
-| Auth for write actions | Both | Backend uses interim role keys. SIWE (nonce + verify) endpoints will be added once the frontend signing step is ready. Tell me if you want it before ENS |
-| Danish's ENS record keys | Danish | Frontend reads `com.milkchain.*` text keys. They will be reconciled with ENSIP-26 once the standard is checked; I will tell you before renaming |
+| **Forward the QR token in `POST /scans`** | Danish | `recordScan` in `src/services/api/http.ts` sends no `token`. The backend records such scans but returns `counted: false`, so live consumer scans never reach the investigator, and the live Counterfeit Lab always shows "normal". Fix: add an optional `token` to `ScanInput` and pass the verify page's `?t=` value. The backend test `reproduces the Counterfeit Lab flow live when the QR token is forwarded` shows the expected result (suspicious on the second device). For the lab itself, a real token is needed; tell me if you want a backend endpoint that issues one clearly labelled demo package with its QR link |
+| ENS text keys | Danish | Records use the ENSIP-26 standard keys `agent-context` and `agent-endpoint[mcp]`, and ENSIP-25 `agent-registration[<registry>][<id>]`. The frontend currently reads `com.milkchain.*`, which are not set. Resolve through the Sepolia ENSv2 Universal Resolver `0x24e1d8e068620b647ca097f961a61055f4f42d72` |
+| ENS and ParticleCS workshop transcripts | Danish | Not in the repository. Integrations were built from the official ENS and Bloxchain docs instead |
+| Auth for write actions | Both | Backend uses interim role keys. SIWE endpoints will be added once the frontend signing step is ready |
 
 ## Interface changes to know about
 
 - Base URL is `/api` (set `VITE_API_BASE_URL=http://localhost:8787/api`).
 - Contract paths in `FRONTEND_INTEGRATION.md` are implemented as written. The brief's alias paths also exist (`/packages/:id/verify`, `/supply-chain/*`, `/simulation/run`).
+- New: `GET /lots/:id/cartons`, `POST /scans` now also returns `counted` and `notCountedReason`, `GET /packages/:id/qr` (processor/admin), `POST /packages/:id/revoke` (officer/admin).
 - The write endpoints listed as "waiting" in `FRONTEND_INTEGRATION.md` section 2 (record milk, accept batch, and so on) are **not** implemented. The simulation performs those actions itself. Keep those buttons disabled.
-- `GET /agents` and `GET /governance` are honest placeholders until ENS and Bloxchain are live.
+- Contract addresses for `.env`: `VITE_BATCH_REGISTRY_ADDRESS=0x9bfba648cda3f51d48070b81e34b8976a7d7ef31`, `VITE_GOVERNED_ACCOUNT_ADDRESS=0x281F96AF02a2dA86B2505D53441694bf3DEDe306`. `batchRoot(string)` returns zero until the processor demo registers the lot.
