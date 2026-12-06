@@ -21,7 +21,8 @@ export default function AgentNetworkPage() {
   const agents = useAgents()
   const queue = useInvestigations({ pageSize: 50 })
   const act = useActivity({ pageSize: 100 })
-  const inv = agents.data?.find((a) => a.role === 'Master Investigation Agent')
+  // the live API reports role "investigator"; demo data uses the display name. Match the ENS name first.
+  const inv = agents.data?.find((a) => a.ensName.split('.')[0] === 'investigator' || a.role === 'investigator' || a.role === 'Master Investigation Agent')
   const invActivity = (act.data?.items ?? []).filter((a) => inv && a.ensName === inv.ensName)
 
   return (
