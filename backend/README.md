@@ -67,6 +67,7 @@ milkchain.eth
 - **ENSIP-26** `agent-context` and `agent-endpoint[mcp]`; **ENSIP-25** link to the investigator's **ERC-8004** registration (#11836), verified both ways.
 - **ENSv2 delegated permission:** the investigator's key may update only its own `agent-context`. Two other write attempts were refused on-chain.
 - **ENSIP-28** owned accounts with signed consent and **ENSIP-31** payment preferences (USDC, then ETH) on every name.
+- **Adding an agent is an ENS operation only.** `npm run ens:spawn` created `lab.milkchain.eth` with a new key, its own signed consent and its records in two transactions. The deployed API listed it within a minute, with no redeploy. It gets no Bloxchain role, so it has identity but no authority.
 - **No agent is configured in code.** The API lists the fleet from the subname registry's events, takes each role and capability list from `agent-context`, and trusts an address only if its ENSIP-28 consent signature verifies. `/chain/verification` checks that each Bloxchain agent role is held by the address the ENS name resolves to.
 - **Discovery from a name alone:** `npm run ens:discover -- investigator.milkchain.eth` reads the MCP URL from ENS, connects, and queries the case.
 
@@ -118,7 +119,7 @@ Check the live deployment yourself (no keys needed):
 ```bash
 node scripts/verify-live.mjs https://milkchain-api-742778314054.asia-south1.run.app/api   # 12 PASS/FAIL checks against Sepolia
 node scripts/smoke-live.mjs  https://milkchain-api-742778314054.asia-south1.run.app/api   # agents, governance, Gemini, MCP, sign-in
-npm run ens:fleet                                   # discover the agents from the milkchain.eth subtree
+npm run ens:fleet                                   # discover the agents from the milkchain.eth subtree (5 today)
 npm run ens:check                                   # resolve every agent name on Sepolia
 npm run ens:discover -- investigator.milkchain.eth  # ENS name -> MCP endpoint -> live query
 ```
