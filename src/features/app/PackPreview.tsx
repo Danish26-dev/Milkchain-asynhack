@@ -6,9 +6,10 @@ import { resolveQrOrigin, verifyLink } from '../../lib/packageQr'
 import type { Verification } from '../../services/api/schemas'
 
 /** The package as a consumer would hold it: a 3D pouch whose back carries the real verification QR. */
-export function PackPreview({ v }: { v: Verification }) {
+export function PackPreview({ v, token = null }: { v: Verification; token?: string | null }) {
   const o = resolveQrOrigin(window.location)
-  const link = verifyLink(o.origin, v.packageId)
+  // the token is only ever one the backend issued (pasted from its QR link); it is never derived here
+  const link = verifyLink(o.origin, v.packageId, token)
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
@@ -68,11 +69,16 @@ export function PackPreview({ v }: { v: Verification }) {
             <li>The phone opens this package&rsquo;s verification: status, recorded journey and proof.</li>
           </ol>
 
-          {!isDemo && (
-            <p className="field__hint">
-              Live mode: real packs carry a secret token (<span className="mono">?t=</span>) that only the backend can derive. Print those QR codes from the backend (<span className="mono">GET /packages/:id/qr</span>, processor or admin). This preview encodes the public link without a token.
-            </p>
-          )}
+          {!isDemo &&
+            (token ? (
+              <Notice tone="info">
+                This QR carries the security token from the backend-issued link you entered, so a phone scan of it is recorded and <b>counts</b>. Treat it like a printed pack: anyone who can see it can scan it.
+              </Notice>
+            ) : (
+              <Notice>
+                <b>This QR has no security token, so a scan of it is recorded but not counted.</b> Real packs carry a token (<span className="mono">?t=</span>) that only the backend can derive. Paste a backend-issued verification link (from <span className="mono">POST /packages/generate</span> or <span className="mono">GET /packages/:id/qr</span>) into the lookup above to put its token on this pack.
+              </Notice>
+            ))}
         </div>
       </div>
     </Card>

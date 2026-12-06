@@ -19,19 +19,32 @@ const DEMO_IDS = [
   ['MC-PKG-013377', 'revoked'],
 ] as const
 
+// Identities in the backend's deterministic Bengaluru simulation (docs/API.md "Simulation"):
+// genuine packs from the on-chain-committed lot MC-BLR-2026-001, and one copied identity.
+const LIVE_IDS = [
+  ['MC-PKG-000002', 'genuine'],
+  ['MC-PKG-000004', 'genuine'],
+  ['MC-PKG-000005', 'genuine'],
+  ['MC-PKG-000006', 'genuine'],
+  ['MC-PKG-000008', 'genuine'],
+  ['MC-PKG-000003', 'copied identity'],
+] as const
+
 export default function PackagesPage() {
   const [params, setParams] = useSearchParams()
   const id = params.get('id') ?? ''
+  // a backend-issued QR token, kept only when the person pasted a full verification link
+  const token = params.get('t')
   const [input, setInput] = useState(id)
   const [err, setErr] = useState<string | null>(null)
-  const q = useVerification(id || undefined)
+  const q = useVerification(id || undefined, token)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const p = parseQrPayload(input)
-    if (!p.ok) return setErr('Enter a valid package ID, such as MC-PKG-008912, or a Milk Chain verification link.')
+    if (!p.ok) return setErr(`Enter a valid package ID, such as ${isDemo ? 'MC-PKG-008912' : 'MC-PKG-000003'}, or a Milk Chain verification link.`)
     setErr(null)
-    setParams({ id: p.packageId })
+    setParams(p.token ? { id: p.packageId, t: p.token } : { id: p.packageId })
   }
 
   return (
@@ -53,10 +66,10 @@ export default function PackagesPage() {
             {err}
           </p>
         )}
-        {isDemo && (
+        {(
           <p className="field__hint" style={{ marginTop: 6 }}>
-            Demo identities:{' '}
-            {DEMO_IDS.map(([pid, label], i) => (
+            {isDemo ? 'Demo identities:' : 'Identities in the live simulation:'}{' '}
+            {(isDemo ? DEMO_IDS : LIVE_IDS).map(([pid, label], i) => (
               <span key={pid}>
                 {i > 0 && ', '}
                 <button type="button" className="linklike mono" onClick={() => {
@@ -83,19 +96,19 @@ export default function PackagesPage() {
             <ErrorState error={q.error} onRetry={() => q.refetch()} />
           </Card>
         ) : (
-          <PackageResult v={q.data} />
+          <PackageResult v={q.data} token={token} />
         )}
       </div>
     </>
   )
 }
 
-function PackageResult({ v }: { v: Verification }) {
+function PackageResult({ v, token }: { v: Verification; token: string | null }) {
   const r = useProofCheck(v)
   const s = STATUS[v.status]
   return (
     <div className="stack">
-      <PackPreview v={v} />
+      <PackPreview v={v} token={token} />
     <div className="grid grid--2">
       <Card title={<span className="mono">{v.packageId}</span>} actions={<Badge tone={LEVEL_TONE[s.level]} dot>{s.title}</Badge>}>
         {v.statusReasons.map((x) => (
