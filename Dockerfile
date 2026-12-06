@@ -6,7 +6,8 @@
 # runtime variables. Every value below is PUBLIC (it ships to every browser). Never pass a secret
 # here: private keys, API keys and the QR token secret belong to the backend (Secret Manager).
 
-FROM node:22-alpine AS build
+# Node 24 ships npm 11, the version package-lock.json was written with (npm 10 rejects its peer entries).
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

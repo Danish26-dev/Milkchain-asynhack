@@ -24,8 +24,18 @@ server {
         try_files $uri =404;
     }
 
-    # The service worker, its loader and the manifest must always be revalidated so PWA updates arrive
-    location ~ ^/(sw\.js|registerSW\.js|workbox-[^/]+\.js|manifest\.webmanifest)$ {
+    # The PWA manifest, with its registered MIME type (the stock mime.types here lacks .webmanifest).
+    # The empty types block only applies inside this location.
+    location = /manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+
+    # The service worker and its loader must always be revalidated so PWA updates arrive
+    location ~ ^/(sw\.js|registerSW\.js|workbox-[^/]+\.js)$ {
         include /etc/nginx/snippets/security-headers.conf;
         add_header Cache-Control "no-cache" always;
         add_header Service-Worker-Allowed "/" always;
