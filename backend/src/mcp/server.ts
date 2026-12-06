@@ -35,7 +35,7 @@ export function buildMcpServer(state: AppState, directory: AgentDirectory): McpS
     },
     async ({ caseId }) => {
       const c = state.cases.get(caseId)
-      return c ? json(presentInvestigation(c)) : fail(`No case ${caseId}.`)
+      return c ? json(presentInvestigation(c, state.narrator.cached(c))) : fail(`No case ${caseId}.`)
     },
   )
 
