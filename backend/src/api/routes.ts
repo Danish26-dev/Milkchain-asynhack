@@ -4,7 +4,7 @@ import { z } from 'zod'
 import type { AppState } from '../state.ts'
 import { HttpError, rateLimit, requireRole } from './middleware.ts'
 import { paginate, presentComplaint, presentInvestigation, presentInvestigationSummary, presentLot, presentOverview, presentParticipant, presentTest, presentVerification, riskByParticipant } from './presenters.ts'
-import { AGENT_DEFS, AgentDirectory, SEPOLIA_CHAIN_ID } from './agents.ts'
+import { AgentDirectory, SEPOLIA_CHAIN_ID } from './agents.ts'
 import { AGENT_ACCOUNTS, CONTRACTS, PRINCIPALS } from '../integrations/agent-accounts.ts'
 import { ChainRecords } from '../integrations/chain-records.ts'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
@@ -340,7 +340,8 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
 
   /* Agents: live ENS resolution, cached for 60 s. */
   r.get('/agents', async (_req, res) => {
-    const items = await Promise.all(AGENT_DEFS.map((d) => directory.present(d)))
+    // The fleet is discovered from milkchain.eth's subname registry; nothing is listed from code.
+    const items = await directory.list()
     res.json({ items, page: 1, pageSize: items.length, total: items.length })
   })
   const ensName = (req: Request) => {
@@ -352,15 +353,18 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
     const name = ensName(req)
     const rz = await directory.resolve(name)
     if (rz.error) throw new HttpError(502, `ENS resolution failed: ${rz.error}`, 'ens_unavailable')
-    res.json({ ...rz, chainId: SEPOLIA_CHAIN_ID, universalResolver: CONTRACTS.ensUniversalResolver, expectedAccount: AGENT_ACCOUNTS[name] ?? null, accountMatches: !!rz.address && rz.address.toLowerCase() === (AGENT_ACCOUNTS[name] ?? '').toLowerCase(), provenance: 'onchain' })
+    // ENSIP-28: the resolved address is trusted only if it signed consent to be listed under this name.
+    const consent = !!rz.address && rz.ownedAccounts.some((o) => o.verified && o.account.toLowerCase() === rz.address!.toLowerCase())
+    res.json({ ...rz, chainId: SEPOLIA_CHAIN_ID, universalResolver: CONTRACTS.ensUniversalResolver, accountConsent: consent, provenance: 'onchain' })
   })
   r.get('/agents/:ensName/capabilities', async (req, res) => {
     const name = ensName(req)
-    const def = AGENT_DEFS.find((d) => d.ensName === name)
-    if (!def) throw new HttpError(404, 'Unknown agent.', 'not_found')
-    const agent = await directory.present(def)
+    if (!(await directory.names()).includes(name)) throw new HttpError(404, 'No agent is registered under this name in milkchain.eth.', 'not_found')
+    const agent = await directory.present(name)
     const rz = await directory.resolve(name)
-    res.json({ ensName: name, role: def.role, capabilities: agent.capabilities, allowedActions: def.role === 'investigator' ? INVESTIGATOR_ACTIONS : ROLE_ACTIONS[def.role], agentContext: rz.records['agent-context'] ?? null, mcpEndpoint: agent.mcpEndpoint, registryId: agent.registryId, registered: agent.registered })
+    const role = agent.role
+    const allowedActions = role === 'investigator' ? INVESTIGATOR_ACTIONS : role in ROLE_ACTIONS ? ROLE_ACTIONS[role as keyof typeof ROLE_ACTIONS] : []
+    res.json({ ensName: name, role, capabilities: agent.capabilities, allowedActions, agentContext: rz.records['agent-context'] ?? null, mcpEndpoint: agent.mcpEndpoint, registryId: agent.registryId, registered: agent.registered })
   })
 
   /* Governance: the real Bloxchain account and every governed transaction, with hashes. */
@@ -421,7 +425,7 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
    * Self-check against Ethereum Sepolia: every claim this API makes about on-chain state is compared
    * with what the chain returns. Judges can open this one URL to see it.
    */
-  r.get('/chain/verification', (_req, res) => {
+  r.get('/chain/verification', async (_req, res) => {
     const s = verifier?.snapshot() ?? null
     if (!s) throw new HttpError(503, verifier?.lastError() ? `Chain not reachable yet: ${verifier.lastError()}` : 'Chain verification has not completed yet. Retry in a few seconds.', 'chain_pending')
     const w = state.world
@@ -433,7 +437,9 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
     add('Broadcaster is a separate key from the owner', s.account.broadcasters.length > 0 && s.account.broadcasters.every((b) => b.toLowerCase() !== s.account.owner.toLowerCase()), `broadcasters ${s.account.broadcasters.join(', ')}`)
     for (const [ens, role] of [['processor.milkchain.eth', 'PROCESSOR_AGENT_ROLE'], ['distributor.milkchain.eth', 'DISTRIBUTOR_AGENT_ROLE'], ['investigator.milkchain.eth', 'INVESTIGATOR_AGENT_ROLE']] as const) {
       const holders = s.account.roles[role] ?? []
-      add(`${role} is held by ${ens}'s account`, holders.some((h) => h.toLowerCase() === AGENT_ACCOUNTS[ens].toLowerCase()), `holders ${holders.join(', ') || 'none'}`)
+      // Cross-check ENS against Bloxchain: the address the name resolves to must hold the role.
+      const addr = (await directory.resolve(ens)).address
+      add(`${role} is held by the address ${ens} resolves to`, !!addr && holders.some((h) => h.toLowerCase() === addr.toLowerCase()), `ENS ${addr ?? 'unresolved'}, holders ${holders.join(', ') || 'none'}`)
     }
     for (const lot of w.lots.values()) {
       const root = s.registry.lotRoots[lot.id]
