@@ -5,6 +5,7 @@ import { assessAll, assessPackage } from '../detection/duplicates.ts'
 import { MERKLE_SCHEME, proofFor } from '../package-identity/merkle.ts'
 import { tokenMatches } from '../package-identity/tokens.ts'
 import type { InvestigationCase } from '../investigation/analyzer.ts'
+import type { Narrative } from '../investigation/narrator.ts'
 
 /**
  * Maps domain records to the response shapes in the frontend contract
@@ -201,7 +202,23 @@ function buildJourney(w: World, packageId: string) {
 
 /* -------------------------- investigations & overview ---------------------- */
 
-export function presentInvestigation(c: InvestigationCase) {
+/**
+ * When a Gemini narrative passed the citation guard, its summary and reasoning are served in place of
+ * the deterministic text (so existing screens show it unchanged); the deterministic text is always
+ * kept under `analysis`, and `narrative` says which version is shown and why.
+ */
+export function presentInvestigation(c: InvestigationCase, n: Narrative | null = null) {
+  const useGemini = n?.source === 'gemini'
+  return {
+    ...presentInvestigationBase(c),
+    summary: useGemini ? n!.summary : c.summary,
+    reasoning: useGemini ? n!.reasoning : c.reasoning,
+    analysis: { summary: c.summary, reasoning: c.reasoning, engine: 'deterministic evidence engine' },
+    narrative: n ? { source: n.source, model: n.model, generatedAt: n.generatedAt, rejectedReason: n.rejectedReason } : { source: 'deterministic' as const, model: null, generatedAt: null, rejectedReason: 'Gemini narration not generated' },
+  }
+}
+
+function presentInvestigationBase(c: InvestigationCase) {
   return {
     caseId: c.caseId,
     risk: c.risk,
@@ -227,7 +244,7 @@ export function presentInvestigation(c: InvestigationCase) {
 }
 
 export const presentInvestigationSummary = (c: InvestigationCase) => {
-  const { caseId, risk, status, title, region, suspectedDistributorId, batchIds, duplicateEvents, complaintCount, affectedRetailerIds, openedAt, provenance } = presentInvestigation(c)
+  const { caseId, risk, status, title, region, suspectedDistributorId, batchIds, duplicateEvents, complaintCount, affectedRetailerIds, openedAt, provenance } = presentInvestigationBase(c)
   return { caseId, risk, status, title, region, suspectedDistributorId, batchIds, duplicateEvents, complaintCount, affectedRetailerIds, openedAt, provenance }
 }
 
