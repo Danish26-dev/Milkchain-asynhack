@@ -23,7 +23,7 @@ Backend, simulation, Master Investigation Agent and the Bloxchain / ENS integrat
   - Allowed: processor agent registers a production lot · [tx](https://sepolia.etherscan.io/tx/0xfcc59cf7479be589d92b8606cc45b2e480017e7c00c7bfcb8e598085b063e54f)
   - Rejected on-chain: distributor agent tries to modify lab evidence · [tx](https://sepolia.etherscan.io/tx/0x3200bec39f3919a12b59f038565f662177e49651f0f6ec21777dd64a17011934)
   - Review-before-settle: investigator request held → self-approval rejected → officer approves → broadcaster executes · [tx](https://sepolia.etherscan.io/tx/0xfb461aa870cd6d1516f6173f6844e3b467c1a0822640cb02d5d640e70fef7cb2)
-- **ENS agents (ENSv2):** `milkchain.eth`, `processor` / `distributor` / `retailer` / `investigator.milkchain.eth`; ERC-8004 agent #11836
+- **ENS agents (ENSv2):** `milkchain.eth` with five agents (`processor` / `distributor` / `retailer` / `investigator` / `lab.milkchain.eth`), discovered from the subname registry; ENSIP-26 `agent-context`, `agent-endpoint[mcp]` and `agent-endpoint[web]`; ENSIP-28 signed account consent; ENSIP-31 payment preferences; ERC-8004 agent #11836
 - **All addresses and transactions:** [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md) · **Feedback:** [FEEDBACK.md](FEEDBACK.md)
 
 ## The problem
@@ -103,10 +103,14 @@ The refused transactions are mined and reverted on purpose: that revert is the a
 
 ### ENS (ENSv2 on Sepolia)
 
-- `milkchain.eth` registered on ENSv2 ([tx](https://sepolia.etherscan.io/tx/0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d)), with agent names `processor`, `distributor`, `retailer` and `investigator.milkchain.eth`.
-- Each name carries `addr` and the ENSIP-26 records `agent-context` and `agent-endpoint[mcp]` (the public MCP server).
+- `milkchain.eth` registered on ENSv2 ([tx](https://sepolia.etherscan.io/tx/0x5f79f9e38cd764eb89ddfae274d9013e4957f90dea2efa4a3690f81966be436d)), with **five agents**: `processor`, `distributor`, `retailer`, `investigator` and `lab.milkchain.eth`. `lab` was added later with one ENS operation (`npm run ens:spawn`) and no backend change.
+- **Nothing is hard-coded.** The backend discovers the fleet from the `milkchain.eth` subname registry on Sepolia and resolves each name through the Universal Resolver, so adding an agent is purely an ENS operation.
+- Each name carries `addr` and the ENSIP-26 records `agent-context`, `agent-endpoint[mcp]` (the public MCP server) and `agent-endpoint[web]` (this app).
+- **ENSIP-28 owned accounts:** each name lists its agent account with an EIP-712 consent signature from that account. The backend verifies the signature on every read and trusts the address only if it signed.
+- **ENSIP-31 payment preferences:** `payment-preference` lists USDC on Sepolia, then Sepolia ETH, encoded as ERC-7930 entries.
 - `investigator.milkchain.eth` is ERC-8004 agent **#11836** ([registration tx](https://sepolia.etherscan.io/tx/0x37d620e4e0a0940170db48fc0adbbec7efd9f29272b3640fc1ee587f52ffc90e)), linked both ways with the ENSIP-25 `agent-registration[…][11836]` record.
-- The **ENS Agent Directory** resolves every name in the browser through the ENSv2 Universal Resolver `0x24e1d8e068620b647ca097f961a61055f4f42d72`. A name is shown as resolved only when the chain returns it, and missing records are labelled as missing.
+- The **ENS Agent Directory** resolves every name in the browser through the ENSv2 Universal Resolver `0x24e1d8e068620b647ca097f961a61055f4f42d72`. A name is shown as resolved only when the chain returns it. A missing record is labelled missing, and an RPC failure is shown as a failure, never as "not found".
+- Joining the fleet gives identity and discovery, not authority: `lab.milkchain.eth` holds no Bloxchain role, so the governed account refuses anything it asks.
 
 Details: [`docs/ENS_INTEGRATION.md`](./docs/ENS_INTEGRATION.md) and [`docs/BLOXCHAIN_INTEGRATION.md`](./docs/BLOXCHAIN_INTEGRATION.md).
 
@@ -178,6 +182,7 @@ Every `VITE_*` value is compiled into the browser bundle and is **public**. Neve
 | `VITE_BATCH_REGISTRY_ADDRESS` | `0x9bfba648cda3f51d48070b81e34b8976a7d7ef31` |
 | `VITE_GOVERNED_ACCOUNT_ADDRESS` | `0x281F96AF02a2dA86B2505D53441694bf3DEDe306` |
 | `VITE_ENS_UNIVERSAL_RESOLVER` | `0x24e1d8e068620b647ca097f961a61055f4f42d72` |
+| `VITE_RPC_URL` | `https://ethereum-sepolia-rpc.publicnode.com` (public, no key). The app falls back to Tenderly's public gateway, then viem's default endpoint |
 
 In live mode a failing backend shows an explicit error. The app never falls back to demo data on its own.
 
