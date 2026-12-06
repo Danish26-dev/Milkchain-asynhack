@@ -4,13 +4,15 @@ import { z } from 'zod'
 import type { AppState } from '../state.ts'
 import { HttpError, rateLimit, requireRole } from './middleware.ts'
 import { paginate, presentComplaint, presentInvestigation, presentInvestigationSummary, presentLot, presentOverview, presentParticipant, presentTest, presentVerification, riskByParticipant } from './presenters.ts'
-import { AGENT_DEFS, presentAgent, SEPOLIA_CHAIN_ID } from './agents.ts'
+import { AGENT_DEFS, AgentDirectory, SEPOLIA_CHAIN_ID } from './agents.ts'
+import { AGENT_ACCOUNTS, CONTRACTS, PRINCIPALS } from '../integrations/agent-accounts.ts'
+import { ChainRecords } from '../integrations/chain-records.ts'
 import { submitComplaint } from '../complaints/service.ts'
 import { recordScan } from '../package-identity/scans.ts'
 import { qrLink } from '../package-identity/tokens.ts'
 import { packageQrSvg } from '../package-identity/qr.ts'
 import { revokePackage, RevocationError } from '../package-identity/revocation.ts'
-import { ROLE_ACTIONS } from '../agents/roles.ts'
+import { INVESTIGATOR_ACTIONS, ROLE_ACTIONS } from '../agents/roles.ts'
 
 const PackageIdParam = z.string().regex(/^MC-PKG-\d{6}$/i, 'expected a package id like MC-PKG-000123')
 const PageQuery = z.object({ page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) })
@@ -24,7 +26,7 @@ const upload = multer({
 })
 
 /** The state is read through a getter because POST /simulation/reset replaces its contents. */
-export function buildRouter(state: AppState): Router {
+export function buildRouter(state: AppState, directory: AgentDirectory): Router {
   const r = Router()
   const cfg = state.config
   const admin = requireRole(cfg, 'administrator')
@@ -281,22 +283,74 @@ export function buildRouter(state: AppState): Router {
 
   /* --------------------------- agents, governance, activity ------------------- */
 
-  r.get('/agents', (_req, res) => {
-    const items = AGENT_DEFS.map(presentAgent)
+  /* Agents: live ENS resolution, cached for 60 s. */
+  r.get('/agents', async (_req, res) => {
+    const items = await Promise.all(AGENT_DEFS.map((d) => directory.present(d)))
     res.json({ items, page: 1, pageSize: items.length, total: items.length })
   })
+  const ensName = (req: Request) => {
+    const name = String(req.params.ensName).toLowerCase()
+    if (!AgentDirectory.isOurs(name)) throw new HttpError(400, 'Only names under milkchain.eth can be resolved here.', 'bad_name')
+    return name
+  }
+  r.get('/agents/:ensName/resolve', async (req, res) => {
+    const name = ensName(req)
+    const rz = await directory.resolve(name)
+    if (rz.error) throw new HttpError(502, `ENS resolution failed: ${rz.error}`, 'ens_unavailable')
+    res.json({ ...rz, chainId: SEPOLIA_CHAIN_ID, universalResolver: CONTRACTS.ensUniversalResolver, expectedAccount: AGENT_ACCOUNTS[name] ?? null, accountMatches: !!rz.address && rz.address.toLowerCase() === (AGENT_ACCOUNTS[name] ?? '').toLowerCase(), provenance: 'onchain' })
+  })
+  r.get('/agents/:ensName/capabilities', async (req, res) => {
+    const name = ensName(req)
+    const def = AGENT_DEFS.find((d) => d.ensName === name)
+    if (!def) throw new HttpError(404, 'Unknown agent.', 'not_found')
+    const agent = await directory.present(def)
+    const rz = await directory.resolve(name)
+    res.json({ ensName: name, role: def.role, capabilities: agent.capabilities, allowedActions: def.role === 'investigator' ? INVESTIGATOR_ACTIONS : ROLE_ACTIONS[def.role], agentContext: rz.records['agent-context'] ?? null, mcpEndpoint: agent.mcpEndpoint, registryId: agent.registryId, registered: agent.registered })
+  })
+
+  /* Governance: the real Bloxchain account and every governed transaction, with hashes. */
   r.get('/governance', (_req, res) => {
-    const allowed = (['processor', 'distributor', 'retailer'] as const).flatMap((role) => ROLE_ACTIONS[role].map((operation) => ({ operation, role })))
-    const ops = [...new Set(allowed.map((a) => a.operation))].map((operation) => ({ operation, allowedRoles: allowed.filter((a) => a.operation === operation).map((a) => a.role) }))
+    const chain = state.chain
+    const hasAccount = chain.entries.some((e) => e.kind === 'contract' && e.step === 'Bloxchain governed account (BasicAccount)')
+    const execs = chain.entries
+      // Bloxchain operations only. ENS demo steps share words like "ALLOWED"; match the exact governed-step labels.
+      .filter((e) => e.kind === 'transaction' && e.hash && /^(ALLOWED: processor agent |REJECTED: distributor agent attempts to modify|REJECTED: investigator agent tries to approve|HUMAN-AUTHORISED \d\/\d: )/.test(e.step))
+      .map((e, i) => ({
+        id: `EXEC-${String(i + 1).padStart(3, '0')}`,
+        operation: e.step.replace(/^(ALLOWED|REJECTED|HUMAN-AUTHORISED \d\/\d): /, ''),
+        actorRole: /processor/.test(e.step) ? 'processor' : /distributor/.test(e.step) ? 'distributor' : /officer/.test(e.step) ? 'food_safety_officer' : 'investigator',
+        actor: e.detail?.signer ?? e.detail?.approver ?? (/investigator/.test(e.step) ? AGENT_ACCOUNTS['investigator.milkchain.eth'] : PRINCIPALS.broadcaster),
+        outcome: e.status === 'reverted' ? ('rejected_by_policy' as const) : /requests/.test(e.step) ? ('pending' as const) : ('executed' as const),
+        reason: e.detail?.reason ?? null,
+        at: e.at,
+        chainRef: ChainRecords.ref(e),
+        provenance: 'onchain' as const,
+      }))
     res.json({
-      governedAccount: null,
+      governedAccount: hasAccount ? CONTRACTS.governedAccount : null,
       chainId: SEPOLIA_CHAIN_ID,
-      roles: [],
-      allowedOperations: ops,
+      roles: hasAccount
+        ? [
+            { role: 'OWNER (food-safety officer)', holders: [PRINCIPALS.officer] },
+            { role: 'BROADCASTER', holders: [PRINCIPALS.broadcaster] },
+            { role: 'RECOVERY', holders: [PRINCIPALS.recovery] },
+            { role: 'PROCESSOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['processor.milkchain.eth']] },
+            { role: 'DISTRIBUTOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['distributor.milkchain.eth']] },
+            { role: 'INVESTIGATOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['investigator.milkchain.eth']] },
+          ]
+        : [],
+      allowedOperations: [
+        { operation: 'registerLot(string,bytes32)', allowedRoles: ['PROCESSOR_AGENT_ROLE (sign)', 'BROADCASTER (execute)'] },
+        { operation: 'commitLabEvidence(string,bytes32)', allowedRoles: ['PROCESSOR_AGENT_ROLE (sign)', 'BROADCASTER (execute)'] },
+        { operation: 'proposeInvestigationAction(string,bytes32,string)', allowedRoles: ['INVESTIGATOR_AGENT_ROLE (request)', 'OWNER (sign approval)', 'BROADCASTER (execute)'] },
+      ],
       proposals: state.proposals,
-      executions: [],
-      provenance: 'offchain',
+      executions: execs,
+      provenance: hasAccount ? 'onchain' : 'offchain',
     })
+  })
+  r.get('/governance/history', (_req, res) => {
+    res.json({ items: state.chain.entries.filter((e) => e.kind === 'transaction').map((e) => ({ step: e.step, status: e.status, chainRef: ChainRecords.ref(e), at: e.at })) })
   })
   r.get('/activity', (req, res) => {
     const { page, pageSize } = q(req)
