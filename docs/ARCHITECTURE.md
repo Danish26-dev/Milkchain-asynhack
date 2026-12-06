@@ -25,10 +25,19 @@ flowchart LR
     CMP[complaints/service] --> W
     AG[agents/roles policy] --> W
   end
-  INV -. later .-> LLM[Gemini narration, citation-validated]
-  ST -. later .-> BLX[Bloxchain governed account - Sepolia]
-  API -. later .-> ENS[ENS agent records - Sepolia]
+  INV --> NAR[investigation/narrator<br/>citation guard]
+  NAR -->|Vertex AI, service account| LLM[Gemini 3.5 Flash]
+  API --> AUTH[auth/siwe<br/>wallet sessions]
+  API --> MCP[mcp/server<br/>read-only tools]
+  API --> VER[integrations/chain-verifier]
+  VER -->|reads receipts, roles, registry| SEP[(Ethereum Sepolia)]
+  API -->|live resolution| ENS[ENSv2: milkchain.eth + 4 agents<br/>ERC-8004 #11836]
+  SCRIPTS[integrations/ens + bloxchain scripts] -->|signed txs| SEP
+  SEP --- BLX[Bloxchain governed account<br/>→ MilkChainRegistry]
+  SEP --- ENS
 ```
+
+Hosting: Cloud Run (`asia-south1`, GCP project `milkyway-515410`), one always-on instance, secrets in Secret Manager, dedicated service account (Vertex AI user + its own secrets). The server holds **no wallet keys**; every on-chain write was made by the scripts in `backend/src/integrations/` with keys kept in a local, gitignored `.env`.
 
 | Module | Responsibility |
 | --- | --- |
@@ -40,7 +49,12 @@ flowchart LR
 | `complaints/service.ts` | Validated, idempotent intake; retailer matching; off-chain only |
 | `investigation/analyzer.ts` | Master Investigation Agent evidence engine and citation guard |
 | `api/` | Express routes, auth, rate limit, presenters that emit the frontend contract |
-| `state.ts` | Holds the world, cases, proposals; `reset()` and `runAnalysis()` |
+| `state.ts` | Holds the world, cases, proposals; attaches real chain references; `reset()` and `runAnalysis()` |
+| `investigation/narrator.ts` | Gemini rewording of the case, accepted only if it passes the citation guard |
+| `auth/siwe.ts` | Sign-In with Ethereum: one-time nonces, signed sessions, roles from the address |
+| `mcp/server.ts` | Read-only MCP tools, advertised on-chain via ENS `agent-endpoint[mcp]` |
+| `integrations/chain-verifier.ts` | Re-reads Sepolia every 5 min; powers `GET /chain/verification` |
+| `integrations/ens/`, `integrations/bloxchain/` | The scripts that made every on-chain transaction, with read-back checks |
 
 ## Key decisions
 
@@ -52,9 +66,9 @@ flowchart LR
 | Token ≠ authenticity | A copied QR carries a valid token | Counterfeit detection comes from scan analysis, not the token |
 | Repeat visits | Group by anonymous device session | A reopened page is one physical verification. Only separate devices in separate places escalate |
 | Merkle scheme | `oz-standard-v1` as in `src/lib/merkle.ts` | Frontend already verifies it on-device. Backend and frontend must match exactly |
-| Auth | Static role keys, interim | SIWE needs the frontend signing step. Keys are constant-time compared and refuse dev defaults in production |
+| Auth | Sign-In with Ethereum sessions; operator keys for scripts | Roles come from the wallet address, never the client. Keys are constant-time compared, live in Secret Manager, and production refuses dev defaults |
 | Privacy | Complaint text, photos and contacts never leave the server; attachments stored as SHA-256 only | Nothing confidential goes to a public chain. Only hashes and roots may be committed |
-| Investigator | Deterministic analysis first, LLM later | Reliability for the demo. A model may reword but `validateCitations` rejects any record it cannot find |
+| Investigator | Deterministic evidence engine + Gemini wording | The engine decides the facts; Gemini (Vertex AI) only rewords, and its text is served only if it cites existing records, names the suspect, keeps citations and avoids verdict words. Otherwise the deterministic text is served |
 
 ## Detection rules (all in `THRESHOLDS`)
 
@@ -73,9 +87,15 @@ Attribution: for each distributor, the share of anomalous scans and linked compl
 
 ## Security
 
-Helmet headers, CORS origin allowlist, Zod validation on every input, 5 MB and type-checked uploads, per-IP rate limit on public writes, no secrets in the repo (`backend/.env.example` has names only), production start refuses development secrets, and uniform error bodies that never leak stack traces.
+Helmet headers, CORS origin allowlist, Zod validation on every input, 5 MB and type-checked uploads, per-IP rate limits (public writes, sign-in, MCP), no secrets in the repo (`backend/.env.example` has names only; a scan found none of the 7 wallet keys in any tracked file), production start refuses development secrets, secrets in Secret Manager, deploys upload an explicit file allowlist, a least-privilege service account, and uniform error bodies that never leak stack traces.
 
-## Planned (not built)
+## Live (see `docs/DEPLOYMENTS.md`)
 
-- **ENS** (`milkchain.eth` on Sepolia) and **Bloxchain** governed account: see `docs/ENS_INTEGRATION.md` and `docs/BLOXCHAIN_INTEGRATION.md` once published. Until then the API reports agents as unregistered and governance as empty rather than faking them.
-- Gemini narration with the citation guard. Wallet sign-in. Persistent database.
+ENSv2 names and records, ERC-8004 registration, ENSv2 delegated permission, Bloxchain governed account with all three demonstrations, public backend on Cloud Run, Gemini narration, Sign-In with Ethereum, MCP endpoint discoverable from ENS, and a live chain self-check (`GET /api/chain/verification`).
+
+## Not built (future work)
+
+- Persistent database (MongoDB adapter behind `World`).
+- Participant write actions from the UI (recording milk, accepting batches, shipments); the simulation performs them.
+- Google ADK agent framework: Gemini is called directly on Vertex AI.
+- Per-agent ENS resolvers, so a delegated record grant covers one name only.
