@@ -10,6 +10,9 @@ import { ChainRecords } from '../integrations/chain-records.ts'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { buildMcpServer } from '../mcp/server.ts'
 import { SiweAuth, SiweError, rolesFor } from '../auth/siwe.ts'
+import type { ChainVerifierLike } from '../integrations/chain-verifier.ts'
+import { STEPS } from '../state.ts'
+import { keccak256, toHex } from 'viem'
 import { submitComplaint } from '../complaints/service.ts'
 import { recordScan } from '../package-identity/scans.ts'
 import { qrLink } from '../package-identity/tokens.ts'
@@ -29,7 +32,7 @@ const upload = multer({
 })
 
 /** The state is read through a getter because POST /simulation/reset replaces its contents. */
-export function buildRouter(state: AppState, directory: AgentDirectory): Router {
+export function buildRouter(state: AppState, directory: AgentDirectory, verifier: ChainVerifierLike | null = null): Router {
   const r = Router()
   const cfg = state.config
   const auth = new SiweAuth(cfg.QR_TOKEN_SECRET, cfg.SESSION_TTL_MIN, cfg.SIWE_DOMAIN ?? null)
@@ -372,7 +375,9 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
         operation: e.step.replace(/^(ALLOWED|REJECTED|HUMAN-AUTHORISED \d\/\d): /, ''),
         actorRole: /processor/.test(e.step) ? 'processor' : /distributor/.test(e.step) ? 'distributor' : /officer/.test(e.step) ? 'food_safety_officer' : 'investigator',
         actor: e.detail?.signer ?? e.detail?.approver ?? (/investigator/.test(e.step) ? AGENT_ACCOUNTS['investigator.milkchain.eth'] : PRINCIPALS.broadcaster),
-        outcome: e.status === 'reverted' ? ('rejected_by_policy' as const) : /requests/.test(e.step) ? ('pending' as const) : ('executed' as const),
+        // Outcome from the receipt as read from Sepolia when available, otherwise from the log.
+        outcome: ((verifier?.snapshot()?.receipts[e.hash!]?.status ?? e.status) === 'reverted' ? 'rejected_by_policy' : /requests/.test(e.step) ? 'pending' : 'executed') as 'rejected_by_policy' | 'pending' | 'executed',
+        confirmedOnChain: verifier?.snapshot() ? verifier.snapshot()!.receipts[e.hash!]?.status === e.status : null,
         reason: e.detail?.reason ?? null,
         at: e.at,
         chainRef: ChainRecords.ref(e),
@@ -381,16 +386,27 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
     res.json({
       governedAccount: hasAccount ? CONTRACTS.governedAccount : null,
       chainId: SEPOLIA_CHAIN_ID,
-      roles: hasAccount
-        ? [
-            { role: 'OWNER (food-safety officer)', holders: [PRINCIPALS.officer] },
-            { role: 'BROADCASTER', holders: [PRINCIPALS.broadcaster] },
-            { role: 'RECOVERY', holders: [PRINCIPALS.recovery] },
-            { role: 'PROCESSOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['processor.milkchain.eth']] },
-            { role: 'DISTRIBUTOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['distributor.milkchain.eth']] },
-            { role: 'INVESTIGATOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['investigator.milkchain.eth']] },
+      // Read live from the governed account when the chain snapshot is available.
+      roles: (() => {
+        const s = verifier?.snapshot()
+        if (s)
+          return [
+            { role: 'OWNER (food-safety officer)', holders: [s.account.owner] },
+            { role: 'BROADCASTER', holders: s.account.broadcasters },
+            { role: 'RECOVERY', holders: [s.account.recovery] },
+            ...Object.entries(s.account.roles).map(([role, holders]) => ({ role, holders })),
           ]
-        : [],
+        if (!hasAccount) return []
+        return [
+          { role: 'OWNER (food-safety officer)', holders: [PRINCIPALS.officer] },
+          { role: 'BROADCASTER', holders: [PRINCIPALS.broadcaster] },
+          { role: 'RECOVERY', holders: [PRINCIPALS.recovery] },
+          { role: 'PROCESSOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['processor.milkchain.eth']] },
+          { role: 'DISTRIBUTOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['distributor.milkchain.eth']] },
+          { role: 'INVESTIGATOR_AGENT_ROLE', holders: [AGENT_ACCOUNTS['investigator.milkchain.eth']] },
+        ]
+      })(),
+      rolesSource: verifier?.snapshot() ? `read from the governed account at block ${verifier.snapshot()!.blockNumber}` : 'configuration (chain snapshot not yet available)',
       allowedOperations: [
         { operation: 'registerLot(string,bytes32)', allowedRoles: ['PROCESSOR_AGENT_ROLE (sign)', 'BROADCASTER (execute)'] },
         { operation: 'commitLabEvidence(string,bytes32)', allowedRoles: ['PROCESSOR_AGENT_ROLE (sign)', 'BROADCASTER (execute)'] },
@@ -401,6 +417,52 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
       provenance: hasAccount ? 'onchain' : 'offchain',
     })
   })
+  /*
+   * Self-check against Ethereum Sepolia: every claim this API makes about on-chain state is compared
+   * with what the chain returns. Judges can open this one URL to see it.
+   */
+  r.get('/chain/verification', (_req, res) => {
+    const s = verifier?.snapshot() ?? null
+    if (!s) throw new HttpError(503, verifier?.lastError() ? `Chain not reachable yet: ${verifier.lastError()}` : 'Chain verification has not completed yet. Retry in a few seconds.', 'chain_pending')
+    const w = state.world
+    const checks: { check: string; pass: boolean; detail: string }[] = []
+    const add = (check: string, pass: boolean, detail: string) => checks.push({ check, pass, detail })
+
+    add('Registry is governed only by the Bloxchain account', s.registry.governor.toLowerCase() === s.account.address.toLowerCase(), `governor ${s.registry.governor}`)
+    add('Governed account owner is the food-safety officer', s.account.owner.toLowerCase() === PRINCIPALS.officer.toLowerCase(), `owner ${s.account.owner}`)
+    add('Broadcaster is a separate key from the owner', s.account.broadcasters.length > 0 && s.account.broadcasters.every((b) => b.toLowerCase() !== s.account.owner.toLowerCase()), `broadcasters ${s.account.broadcasters.join(', ')}`)
+    for (const [ens, role] of [['processor.milkchain.eth', 'PROCESSOR_AGENT_ROLE'], ['distributor.milkchain.eth', 'DISTRIBUTOR_AGENT_ROLE'], ['investigator.milkchain.eth', 'INVESTIGATOR_AGENT_ROLE']] as const) {
+      const holders = s.account.roles[role] ?? []
+      add(`${role} is held by ${ens}'s account`, holders.some((h) => h.toLowerCase() === AGENT_ACCOUNTS[ens].toLowerCase()), `holders ${holders.join(', ') || 'none'}`)
+    }
+    for (const lot of w.lots.values()) {
+      const root = s.registry.lotRoots[lot.id]
+      const committed = !!root && !/^0x0+$/.test(root)
+      if (lot.commitment || committed) add(`Lot ${lot.id} root on-chain equals the backend Merkle root`, root === lot.merkleRoot, `chain ${root}, backend ${lot.merkleRoot}`)
+      else add(`Lot ${lot.id} is correctly reported as not committed`, !committed, 'no commitment on-chain or in the API')
+    }
+    for (const b of w.batches.values()) {
+      const onchain = s.registry.labEvidence[b.id]
+      if (onchain && !/^0x0+$/.test(onchain)) {
+        const test = w.tests.get(b.testIds[0])
+        add(`Lab evidence hash for ${b.id} on-chain equals the recorded (simulated) evidence`, onchain === test?.evidenceHash, `chain ${onchain}`)
+      }
+    }
+    for (const c of state.cases.values()) {
+      const p = s.registry.proposals.find((x) => x.caseId === c.caseId)
+      if (!p) continue
+      const expectedRoot = keccak256(toHex(JSON.stringify(c.evidence.map((e) => e.id).sort())))
+      add(`Approved proposal for ${c.caseId} matches the case evidence`, p.evidenceRoot === expectedRoot, `evidenceRoot ${p.evidenceRoot}`)
+    }
+    const logged = state.chain.entries.filter((e) => e.kind === 'transaction' && e.hash)
+    const mismatched = logged.filter((e) => s.receipts[e.hash!]?.status !== e.status)
+    add(`All ${logged.length} logged transactions exist on Sepolia with the logged status`, mismatched.length === 0, mismatched.length ? `mismatched: ${mismatched.map((e) => e.hash).join(', ')}` : 'every receipt matches')
+    const rejected = state.chain.tx(STEPS.rejected, 'reverted')
+    if (rejected) add('The distributor lab-evidence attempt is reverted on-chain', s.receipts[rejected.hash!]?.status === 'reverted', rejected.hash!)
+
+    res.json({ network: 'Ethereum Sepolia', chainId: SEPOLIA_CHAIN_ID, checkedAt: s.checkedAt, blockNumber: s.blockNumber, passed: checks.every((c) => c.pass), checks, lastError: verifier?.lastError() ?? null })
+  })
+
   r.get('/governance/history', (_req, res) => {
     res.json({ items: state.chain.entries.filter((e) => e.kind === 'transaction').map((e) => ({ step: e.step, status: e.status, chainRef: ChainRecords.ref(e), at: e.at })) })
   })
