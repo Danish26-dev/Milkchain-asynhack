@@ -59,7 +59,11 @@ export function notFound(_req: Request, _res: Response, next: NextFunction) {
   next(new HttpError(404, 'Route not found.', 'not_found'))
 }
 
-/** Error body is always `{ message, code }`, which the frontend adapter reads. */
+/**
+ * Error body is always `{ message, code }`, which the frontend adapter reads.
+ * Express recognises an error handler only by its four-parameter signature, so `_next` must stay.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof HttpError) return void res.status(err.status).json({ message: err.message, code: err.code })
   if (err instanceof ZodError) {
