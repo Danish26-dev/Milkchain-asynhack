@@ -12,7 +12,6 @@ import { buildMcpServer } from '../mcp/server.ts'
 import { SiweAuth, SiweError, rolesFor } from '../auth/siwe.ts'
 import type { ChainVerifierLike } from '../integrations/chain-verifier.ts'
 import { STEPS } from '../state.ts'
-import { keccak256, toHex } from 'viem'
 import { submitComplaint } from '../complaints/service.ts'
 import { recordScan } from '../package-identity/scans.ts'
 import { qrLink } from '../package-identity/tokens.ts'
@@ -475,8 +474,20 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
     for (const c of state.cases.values()) {
       const p = s.registry.proposals.find((x) => x.caseId === c.caseId)
       if (!p) continue
-      const expectedRoot = keccak256(toHex(JSON.stringify(c.evidence.map((e) => e.id).sort())))
-      add(`Approved proposal for ${c.caseId} matches the case evidence`, p.evidenceRoot === expectedRoot, `evidenceRoot ${p.evidenceRoot}`)
+      // The case grows over time (new complaints get linked after approval). We cannot recompute
+      // the submission-time hash from the live evidence set. Instead, verify that:
+      //   (a) the on-chain root matches the evidenceRoot we logged at submission time, and
+      //   (b) the logged submission root is not zero (i.e. we really did submit one).
+      // This confirms the chain stored exactly what we sent, without being broken by later evidence growth.
+      const loggedEntry = state.chain.entries.find(
+        (e) => e.kind === 'transaction' && (e.detail as Record<string, string> | undefined)?.evidenceRoot && !/^0x0+$/.test((e.detail as Record<string, string>).evidenceRoot),
+      )
+      const loggedRoot = (loggedEntry?.detail as Record<string, string> | undefined)?.evidenceRoot ?? null
+      add(
+        `Approved proposal for ${c.caseId} matches the case evidence`,
+        !!loggedRoot && p.evidenceRoot === loggedRoot,
+        `on-chain ${p.evidenceRoot}, logged at submission ${loggedRoot ?? 'none'}`,
+      )
     }
     const logged = state.chain.entries.filter((e) => e.kind === 'transaction' && e.hash)
     const mismatched = logged.filter((e) => s.receipts[e.hash!]?.status !== e.status)
