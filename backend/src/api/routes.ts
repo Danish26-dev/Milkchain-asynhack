@@ -248,7 +248,15 @@ export function buildRouter(state: AppState, directory: AgentDirectory): Router 
   r.get('/investigations/:id', (req, res) => {
     const c = state.cases.get(String(req.params.id))
     if (!c) throw new HttpError(404, 'Investigation not found.', 'not_found')
-    res.json(presentInvestigation(c))
+    res.json(presentInvestigation(c, state.narrator.cached(c)))
+  })
+  // Generate (or return the cached) Gemini narration and wait for it. Officer/admin only: it spends model quota.
+  r.post('/investigations/:id/narrate', officerOrAdmin, async (req, res) => {
+    const c = state.cases.get(String(req.params.id))
+    if (!c) throw new HttpError(404, 'Investigation not found.', 'not_found')
+    if (!state.narrator.enabled) throw new HttpError(503, 'Gemini narration is not enabled on this server.', 'narration_disabled')
+    const n = await state.narrator.narrate(c)
+    res.json({ caseId: c.caseId, narrative: n })
   })
   r.post('/investigations/analyze', officerOrAdmin, (_req, res) => {
     const cases = state.runAnalysis()
