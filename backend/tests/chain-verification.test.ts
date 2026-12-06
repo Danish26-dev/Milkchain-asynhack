@@ -9,6 +9,7 @@ import { ChainRecords } from '../src/integrations/chain-records.ts'
 import type { ChainSnapshot, ChainVerifierLike } from '../src/integrations/chain-verifier.ts'
 import { buildWorld } from '../src/simulation/scenario.ts'
 import { analyze } from '../src/investigation/analyzer.ts'
+import { ensStub } from './ens-stub.ts'
 
 /**
  * The self-check must PASS when the chain agrees with the API and FAIL when it does not.
@@ -50,7 +51,7 @@ let server: Server
 let base: string
 
 beforeAll(async () => {
-  const { app } = await createApp(config, { ens: { address: async () => null, text: async () => null }, generate: null, verifier })
+  const { app } = await createApp(config, { ens: ensStub(), generate: null, verifier })
   await new Promise<void>((res) => {
     server = app.listen(0, res)
   })
@@ -80,6 +81,12 @@ describe('GET /chain/verification', () => {
     snap.registry.governor = PRINCIPALS.broadcaster
     snap.account.owner = PRINCIPALS.broadcaster
     expect(await failing()).toEqual(expect.arrayContaining(['Registry is governed only by the Bloxchain account', 'Governed account owner is the food-safety officer']))
+  })
+
+  it('fails when a Bloxchain role is held by an address other than the one ENS resolves to', async () => {
+    snap = honest()
+    snap.account.roles.DISTRIBUTOR_AGENT_ROLE = [PRINCIPALS.broadcaster]
+    expect(await failing()).toEqual(['DISTRIBUTOR_AGENT_ROLE is held by the address distributor.milkchain.eth resolves to'])
   })
 
   it('fails when a logged transaction is missing on-chain or has another status', async () => {
