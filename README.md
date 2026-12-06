@@ -13,6 +13,19 @@
 | **Demo video** | *To be added before submission* |
 | **Builder feedback** | [`FEEDBACK.md`](./FEEDBACK.md) |
 
+## Backend, agents and on-chain proof
+
+Backend, simulation, Master Investigation Agent and the Bloxchain / ENS integrations: **[backend/README.md](backend/README.md)** (setup, architecture, every transaction).
+
+- **Live API:** https://milkchain-api-742778314054.asia-south1.run.app/api
+- **On-chain self-check** (12 checks against Ethereum Sepolia): https://milkchain-api-742778314054.asia-south1.run.app/api/chain/verification
+- **Bloxchain governed account:** [`0x281F96AF02a2dA86B2505D53441694bf3DEDe306`](https://sepolia.etherscan.io/address/0x281F96AF02a2dA86B2505D53441694bf3DEDe306)
+  - Allowed: processor agent registers a production lot · [tx](https://sepolia.etherscan.io/tx/0xfcc59cf7479be589d92b8606cc45b2e480017e7c00c7bfcb8e598085b063e54f)
+  - Rejected on-chain: distributor agent tries to modify lab evidence · [tx](https://sepolia.etherscan.io/tx/0x3200bec39f3919a12b59f038565f662177e49651f0f6ec21777dd64a17011934)
+  - Review-before-settle: investigator request held → self-approval rejected → officer approves → broadcaster executes · [tx](https://sepolia.etherscan.io/tx/0xfb461aa870cd6d1516f6173f6844e3b467c1a0822640cb02d5d640e70fef7cb2)
+- **ENS agents (ENSv2):** `milkchain.eth`, `processor` / `distributor` / `retailer` / `investigator.milkchain.eth`; ERC-8004 agent #11836
+- **All addresses and transactions:** [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md) · **Feedback:** [FEEDBACK.md](FEEDBACK.md)
+
 ## The problem
 
 Packaged milk is sold with a printed identity that nobody checks. A counterfeiter can copy a genuine pack's QR code onto fake stock, and the copy looks perfect. When shoppers complain, the reports are scattered, and the authorities cannot tell where in the chain the fake product entered.
@@ -106,6 +119,8 @@ Details: [`docs/ENS_INTEGRATION.md`](./docs/ENS_INTEGRATION.md) and [`docs/BLOXC
 | Package identities, QR tokens, Merkle proofs and the lot-root commitment | |
 | Scan recording, duplicate detection and the evidence-cited investigation; Gemini narration labelled "AI-written from cited records" | |
 
+**Live from Omkar's backend:** all read endpoints, scan recording, complaints, investigations (with Gemini narration), ENS agents, Bloxchain governance, wallet sign-in (SIWE) and the MCP endpoint. Participant write actions (record milk, accept batch, shipments) are intentionally not built; the simulation performs them.
+
 ## Using the app
 
 | Experience | Route | Wallet |
@@ -137,6 +152,8 @@ Details: [`docs/ENS_INTEGRATION.md`](./docs/ENS_INTEGRATION.md) and [`docs/BLOXC
 npm install
 cp .env.example .env.local   # optional; without it the app runs in demo mode
 npm run dev                  # http://localhost:5173
+
+cd backend && npm install && npm start    # backend on http://localhost:8787/api
 ```
 
 | Script | Purpose |
