@@ -127,7 +127,9 @@ export function analyze(world: World): InvestigationCase[] {
   const flaggedScans = world.scans.filter((s) => flaggedIds.has(s.packageId) && s.tokenValid && s.location)
   const anomalousSet = new Set(anomalousScanIds)
 
-  const scanEvents: CaseScanEvent[] = flaggedScans.map((s) => ({ id: s.id, packageId: s.packageId, at: s.at, location: s.location!, onRecordedRoute: !anomalousSet.has(s.id) })).sort((a, b) => a.at.localeCompare(b.at))
+  // Cases are public: publish scan positions rounded to ~1 km (2 decimals), never a consumer's exact GPS fix.
+  const coarse = (l: NonNullable<(typeof flaggedScans)[number]['location']>) => ({ ...l, lat: Math.round(l.lat * 100) / 100, lng: Math.round(l.lng * 100) / 100 })
+  const scanEvents: CaseScanEvent[] = flaggedScans.map((s) => ({ id: s.id, packageId: s.packageId, at: s.at, location: coarse(s.location!), onRecordedRoute: !anomalousSet.has(s.id) })).sort((a, b) => a.at.localeCompare(b.at))
 
   const moveIds = new Set<string>()
   for (const a of flagged) for (const s of world.shipmentsForCarton(world.packages.get(a.packageId)!.cartonId)) moveIds.add(s.id)
@@ -145,11 +147,17 @@ export function analyze(world: World): InvestigationCase[] {
     const rr = recordedRetailerFor(world, scan.packageId)
     ev(s, 'duplicate_scan', `${scan.packageId} (lot ${pkg.lotId}) verified at ${scan.location?.area ?? 'unknown location'} on ${scan.at.slice(0, 10)}; recorded retailer ${rr ?? 'none'}.`)
   }
+  // Case evidence is public and is sent to the narrator model, so it never copies a consumer's free text
+  // (retailer name / location as typed). It names only the retailer we matched from our own records.
+  const shop = (c: (typeof world.complaints)[number]) => {
+    const r = c.matchedRetailerId ? world.participants.get(c.matchedRetailerId) : undefined
+    return r ? `${r.name} (${r.location.area})` : 'a retailer not matched to our records'
+  }
   for (const c of world.complaints.filter((x) => linked.includes(x.id))) {
-    ev(c.id, 'complaint', `${c.reference}: ${c.category.replace(/_/g, ' ')} reported for ${c.packageId} at ${c.retailerName} (${c.purchaseLocation}).`)
+    ev(c.id, 'complaint', `${c.reference}: ${c.category.replace(/_/g, ' ')} reported for ${c.packageId} at ${shop(c)}.`)
   }
   for (const c of world.complaints.filter((x) => unlinked.includes(x.id))) {
-    ev(c.id, 'complaint_not_linked', `${c.reference}: ${c.category.replace(/_/g, ' ')} at ${c.retailerName}. Reviewed and NOT linked: package normal, retailer shows no anomalous activity.`)
+    ev(c.id, 'complaint_not_linked', `${c.reference}: ${c.category.replace(/_/g, ' ')} at ${shop(c)}. Reviewed and NOT linked: package normal, retailer shows no anomalous activity.`)
   }
   for (const m of movements) ev(m.shipmentId, 'shipment', `${m.fromId} → ${m.toId}, ${m.note}.`)
   for (const l of lotIds) ev(l, 'lot', `Lot ${l}: ${world.lots.get(l)!.packageCount} package identities, Merkle root ${world.lots.get(l)!.merkleRoot}.`)
