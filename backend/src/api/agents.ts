@@ -73,6 +73,8 @@ const assetName = (e: { chainId: number; token: Address | null }) =>
 export class AgentDirectory {
   private cache = new Map<string, { at: number; value: Resolution }>()
   private fleet: { at: number; names: string[] } | null = null
+  private fleetInFlight: Promise<string[]> | null = null
+  private inFlight = new Map<string, Promise<Resolution>>()
   constructor(private readonly ens: EnsReader, private readonly ttlMs = 60_000) {}
 
   /** Only names in our namespace: the API must not become an open ENS proxy. */
@@ -81,34 +83,57 @@ export class AgentDirectory {
   }
 
   /** The agent fleet: names currently registered under milkchain.eth, read from the chain. */
+  /**
+   * Throws if the fleet has never been read and the chain is unreachable: an empty list would be a false
+   * "no agents". After one good read, a failure serves the last known fleet.
+   */
   async names(): Promise<string[]> {
     if (this.fleet && Date.now() - this.fleet.at < this.ttlMs) return this.fleet.names
     if (!this.ens.subnames) return []
-    try {
-      const names = (await this.ens.subnames(PARENT)).sort()
-      this.fleet = { at: Date.now(), names }
-      return names
-    } catch {
-      return this.fleet?.names ?? []
-    }
+    this.fleetInFlight ??= this.ens
+      .subnames(PARENT)
+      .then((n) => {
+        const names = [...n].sort()
+        this.fleet = { at: Date.now(), names }
+        return names
+      })
+      .catch((e) => {
+        if (this.fleet) return this.fleet.names
+        throw e
+      })
+      .finally(() => {
+        this.fleetInFlight = null
+      })
+    return this.fleetInFlight
   }
 
   async resolve(name: string): Promise<Resolution> {
     const hit = this.cache.get(name)
     if (hit && Date.now() - hit.at < this.ttlMs) return hit.value
+    // Concurrent callers share one chain read.
+    const pending = this.inFlight.get(name)
+    if (pending) return pending
+    const p = this.read(name).finally(() => this.inFlight.delete(name))
+    this.inFlight.set(name, p)
+    return p
+  }
+
+  private async read(name: string): Promise<Resolution> {
     let value: Resolution
     try {
-      const [address, ...texts] = await Promise.all([this.ens.address(name), ...RECORD_KEYS.map((k) => this.ens.text(name, k).catch(() => null))])
+      // A missing record resolves to null; only a failed RPC call throws. Any throw makes the whole
+      // resolution an error (status "unknown") rather than a degraded-looking partial result.
+      const [address, ...texts] = await Promise.all([this.ens.address(name), ...RECORD_KEYS.map((k) => this.ens.text(name, k))])
       const records: Record<string, string | null> = Object.fromEntries(RECORD_KEYS.map((k, i) => [k, texts[i] || null]))
       const [owned, pay, agentId] = await Promise.all([
-        this.ens.ownedAccounts ? this.ens.ownedAccounts(name).catch(() => []) : Promise.resolve([]),
-        this.ens.data ? this.ens.data(name, PAYMENT_KEY).catch(() => null) : Promise.resolve(null),
-        address && this.ens.erc8004AgentId ? this.ens.erc8004AgentId(address).catch(() => null) : Promise.resolve(null),
+        this.ens.ownedAccounts ? this.ens.ownedAccounts(name) : Promise.resolve([]),
+        this.ens.data ? this.ens.data(name, PAYMENT_KEY) : Promise.resolve(null),
+        address && this.ens.erc8004AgentId ? this.ens.erc8004AgentId(address) : Promise.resolve(null),
       ])
       let erc8004: Resolution['erc8004'] = null
       if (agentId !== null && agentId !== undefined) {
         const key = registrationKey(agentId)
-        const v = await this.ens.text(name, key).catch(() => null)
+        const v = await this.ens.text(name, key)
         records[key] = v || null
         erc8004 = { agentId: agentId.toString(), registry: CONTRACTS.erc8004IdentityRegistry, ensip25Key: key, verified: !!v }
       }
@@ -119,6 +144,8 @@ export class AgentDirectory {
     }
     // Errors are cached briefly too, so a dead RPC does not turn every request into a long wait.
     this.cache.set(name, { at: value.error ? Date.now() - this.ttlMs + 10_000 : Date.now(), value })
+    // Bounded: callers only resolve the parent and registered agents, but never let the map grow without limit.
+    if (this.cache.size > 256) this.cache.delete(this.cache.keys().next().value!)
     return value
   }
 
@@ -153,5 +180,10 @@ export class AgentDirectory {
 
   async list() {
     return Promise.all((await this.names()).map((n) => this.present(n)))
+  }
+
+  /** The parent name or a registered agent. Used to stop public callers resolving arbitrary names. */
+  async isKnown(name: string) {
+    return name === PARENT || (await this.names()).includes(name)
   }
 }
