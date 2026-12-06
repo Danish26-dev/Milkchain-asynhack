@@ -7,6 +7,9 @@ const get = async (p) => {
   return r.json()
 }
 
+const h = await get('/health')
+console.log(`health: ${h.status} packages=${h.packages} scans=${h.scans} cases=${h.cases}\n`)
+
 const agents = await get('/agents')
 for (const a of agents.items) console.log(`${a.ensName.padEnd(28)} registered=${a.registered} status=${a.status} account=${a.account}`)
 console.log('investigator registryId:', agents.items.find((a) => a.ensName === 'investigator.milkchain.eth').registryId)
@@ -19,3 +22,11 @@ const lot = await get('/lots/MC-BLR-2026-001')
 console.log(`\nlot commitment=${lot.commitment?.txHash} provenance=${lot.provenance}`)
 const c = await get('/investigations/MC-CASE-2026-001')
 console.log(`case humanReview=${c.humanReview.status} reviewer=${c.humanReview.reviewer}`)
+console.log(`narrative source=${c.narrative?.source} model=${c.narrative?.model} rejected=${c.narrative?.rejectedReason ?? '-'}`)
+console.log(`summary: ${c.summary.slice(0, 160)}...`)
+
+const mcp = await fetch(base + '/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }) })
+const tools = (await mcp.json()).result?.tools?.map((t) => t.name) ?? []
+console.log(`\nmcp tools: ${tools.join(', ')}`)
+const nonce = await get('/auth/nonce')
+console.log(`siwe nonce issued: ${nonce.nonce ? 'yes' : 'no'} (domain ${nonce.domain})`)
