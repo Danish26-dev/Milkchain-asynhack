@@ -31,7 +31,7 @@ flowchart LR
   API --> MCP[mcp/server<br/>read-only tools]
   API --> VER[integrations/chain-verifier]
   VER -->|reads receipts, roles, registry| SEP[(Ethereum Sepolia)]
-  API -->|live resolution| ENS[ENSv2: milkchain.eth + 4 agents<br/>ERC-8004 #11836]
+  API -->|live resolution| ENS[ENSv2: milkchain.eth + 5 agents discovered from the subtree<br/>ERC-8004 #11836]
   SCRIPTS[integrations/ens + bloxchain scripts] -->|signed txs| SEP
   SEP --- BLX[Bloxchain governed account<br/>→ MilkChainRegistry]
   SEP --- ENS

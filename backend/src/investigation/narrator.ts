@@ -66,9 +66,14 @@ export function guard(c: InvestigationCase, candidate: { summary?: unknown; reas
 
 export const caseHash = (c: InvestigationCase) => createHash('sha256').update(JSON.stringify({ s: c.summary, r: c.reasoning, e: c.evidence.map((e) => e.id), d: c.suspectedDistributorId, k: c.risk })).digest('hex').slice(0, 16)
 
+const BACKGROUND_INTERVAL_MS = 60_000
+const MAX_CACHED = 50
+
 export class Narrator {
   private cache = new Map<string, Narrative>()
   private inflight = new Map<string, Promise<Narrative>>()
+  private lastCall = new Map<string, number>()
+  private pending = new Map<string, InvestigationCase>()
 
   constructor(private readonly generate: Generate | null, readonly model: string | null) {}
 
@@ -80,14 +85,33 @@ export class Narrator {
     return this.cache.get(caseHash(c)) ?? null
   }
 
-  /** Produces (or returns the cached) narrative. Never throws; failures fall back to deterministic text. */
-  narrate(c: InvestigationCase): Promise<Narrative> {
+  /**
+   * Produces (or returns the cached) narrative. Never throws; failures fall back to deterministic text.
+   * `background` calls (re-analysis after a public complaint or scan) make at most one model call per case
+   * per minute, so anonymous submissions cannot turn into a stream of Gemini calls. Explicit calls
+   * (the officer's narrate endpoint) are not throttled.
+   */
+  narrate(c: InvestigationCase, opts: { background?: boolean } = {}): Promise<Narrative> {
     const key = caseHash(c)
     const hit = this.cache.get(key)
     if (hit) return Promise.resolve(hit)
     const running = this.inflight.get(key)
     if (running) return running
     const deterministic = (reason: string | null): Narrative => ({ source: 'deterministic', model: null, generatedAt: new Date().toISOString(), summary: c.summary, reasoning: c.reasoning, rejectedReason: reason })
+    const wait = BACKGROUND_INTERVAL_MS - (Date.now() - (this.lastCall.get(c.caseId) ?? 0))
+    if (opts.background && wait > 0) {
+      // Narrate the newest version of this case once the interval has passed (one timer per case).
+      const firstPending = !this.pending.has(c.caseId)
+      this.pending.set(c.caseId, c)
+      if (firstPending)
+        setTimeout(() => {
+          const latest = this.pending.get(c.caseId)
+          this.pending.delete(c.caseId)
+          if (latest) void this.narrate(latest, { background: true })
+        }, wait).unref()
+      return Promise.resolve(deterministic('Narration is refreshed at most once a minute per case'))
+    }
+    this.lastCall.set(c.caseId, Date.now())
     const p = (async () => {
       if (!this.generate) return deterministic('Gemini is not configured')
       let parsed: { summary?: unknown; reasoning?: unknown }
@@ -103,6 +127,8 @@ export class Narrator {
         ? deterministic(`Gemini output rejected by the citation guard: ${rejected}`)
         : { source: 'gemini', model: this.model, generatedAt: new Date().toISOString(), summary: parsed.summary as string, reasoning: parsed.reasoning as string[], rejectedReason: null }
       this.cache.set(key, n)
+      // Bounded: each new case version adds an entry; keep the most recent ones.
+      if (this.cache.size > MAX_CACHED) this.cache.delete(this.cache.keys().next().value!)
       return n
     })().finally(() => this.inflight.delete(key))
     this.inflight.set(key, p)

@@ -15,7 +15,7 @@
 | --- | --- |
 | Pagination | `?page=1&pageSize=20` (max 100) → `{ items, page, pageSize, total }` |
 | Errors | Non-2xx → `{ "message": string, "code": string, "issues"?: [{ path, message }] }` |
-| Status codes | `400` validation, `401` no credentials, `403` wrong role, `404` not found, `409` conflict, `413` upload too large, `429` rate limited, `500` internal |
+| Status codes | `400` validation or malformed upload, `401` no credentials, `403` wrong role, `404` not found, `409` conflict, `413` upload or body too large, `415` unsupported attachment type, `429` rate limited, `502` ENS or Sepolia unreachable (`ens_unavailable`), `500` internal |
 | Auth | Public reads and consumer writes need no credentials. Privileged endpoints need `Authorization: Bearer <credential>`, where the credential is either a **wallet session token** from Sign-In with Ethereum (see "Wallet sign-in") or an interim operator API key (scripts only; never in the browser). Final authority for sensitive operations is the on-chain governed account. |
 | Roles | `administrator` (everything below), `food_safety_officer`, `processor` |
 | Rate limit | Public writes: 60 requests/minute/IP → `429` + `Retry-After` |
@@ -65,7 +65,7 @@ Frontend flow (viem): `createSiweMessage({ address, chainId: 11155111, domain: w
 }
 ```
 
-`sessionId` must be a random per-browser value of 8-100 chars (stored only as a keyed hash). `location` is optional; without it a scan cannot contribute to distance checks. Response `201`: `{ scanId, recordedAt, counted, notCountedReason, verification }`.
+`sessionId` should be a random per-browser value; 1-100 chars are accepted (stored only as a keyed hash). `location` is optional; without it a scan cannot contribute to distance checks. Response `201`: `{ scanId, recordedAt, counted, notCountedReason, verification }`.
 
 **`token` is required for a scan to count.** Forward the QR's `?t=` value unchanged. A scan with no token (id typed by hand) or a wrong token is recorded but `counted: false`, with `notCountedReason` in plain language. Without this rule anyone could make a genuine package look duplicated by posting its public id from several fake devices. The frontend must never derive a token itself.
 
@@ -135,7 +135,9 @@ Every sentence in `reasoning` cites record IDs (`SCAN-…`, `CMP-…`, `MC-SHP-�
 "narrative": { "source": "gemini" | "deterministic", "model": "gemini-3.5-flash" | null, "generatedAt": "…", "rejectedReason": null | "…" }
 ```
 
-Please label the text "AI-written from cited records" when `narrative.source === "gemini"`. `POST /investigations/:id/narrate` (officer/admin) forces generation and returns the narrative.
+Please label the text "AI-written from cited records" when `narrative.source === "gemini"`. `POST /investigations/:id/narrate` (officer/admin) forces generation and returns the narrative. Automatic re-narration after a public complaint or scan runs at most once a minute per case. In between, the case shows the deterministic text with `rejectedReason` explaining why.
+
+**Privacy of public case data.** Case evidence never copies a consumer's typed retailer name or location; it names only the retailer matched from our own records. `scanEvents[].location` is rounded to 2 decimals (about 1 km).
 
 `propose-action` records an additional proposal **off-chain** (`onchain: false`). The case's approval-required recommendation (`REC-3`) is already linked to the real on-chain proposal `PROP-ONCHAIN-15`, executed after the officer's signature; see below.
 
@@ -178,7 +180,7 @@ Every tool is annotated `readOnlyHint: true`. No MCP tool can change state, reco
 | --- | --- | --- |
 | `POST /simulation/run` | admin | Rebuild the world from the fixed seed and re-run the investigator |
 | `POST /simulation/reset` | admin | Rebuild only (no cases until `analyze`) |
-| `GET /health` | public | Liveness and counts |
+| `GET /health` | public | Liveness and counts. `scans` counts token-verified scans (the same ones duplicate detection and `/intelligence/overview` use); `scansRecorded` counts every recorded scan |
 
 Reset always reproduces the same scenario: 6 farmers, 2 collection centres, 1 processor, 3 distributors, 12 retailers, 3 milk batches (1 rejected on simulated test evidence), 2 lots, 360 package identities, 15 cartons, 11 shipments, 129 scans, 6 complaints, 1 case (`MC-CASE-2026-001`, high risk, suspect `DIST-014`, 5 linked complaints, 1 unrelated complaint left unlinked).
 

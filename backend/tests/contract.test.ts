@@ -327,6 +327,9 @@ describe('QR images and revocation', () => {
     const v = await get(S.Verification, `/packages/${pid}/verification?token=${token}`)
     expect(v.status).toBe('revoked')
     expect(v.statusReasons[0]).toMatch(/counterfeit/)
+    // The audit record names the credential that actually acted.
+    const logged = state.world.activity.find((a) => a.title === `Package identity ${pid} revoked`)
+    expect(logged?.actor).toBe('food_safety_officer (API key)')
     expect((await revoke(officer)).status).toBe(409)
     expect((await fetch(`${base}/packages/MC-PKG-999999/revoke`, { method: 'POST', headers: officer, body: JSON.stringify({ reason: 'Does not exist at all' }) })).status).toBe(404)
   })

@@ -153,7 +153,7 @@ export class AppState {
         }
       }
       // Narration runs in the background; the case is served deterministically until it is ready.
-      if (this.narrator.enabled) void this.narrator.narrate(c)
+      if (this.narrator.enabled) void this.narrator.narrate(c, { background: true })
     }
     return fresh
   }

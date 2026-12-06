@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../config.ts'
 import { buildWorld } from '../simulation/scenario.ts'
 import { analyze } from './analyzer.ts'
@@ -65,6 +65,27 @@ describe('Narrator', () => {
     expect(n.cached(c)).toBeNull()
     fail = false
     expect((await n.narrate(c)).source).toBe('gemini')
+  })
+  it('background re-analysis makes at most one model call per case per minute, then catches up', async () => {
+    vi.useFakeTimers()
+    try {
+      let calls = 0
+      const n = new Narrator(async () => (calls++, JSON.stringify(good)), 'm')
+      // Each public complaint changes the case content; simulate three quick versions.
+      const v = (i: number) => ({ ...c, evidence: [...c.evidence, { ...c.evidence[0], id: `${c.evidence[0].id}-v${i}` }] })
+      await n.narrate(v(1), { background: true })
+      expect((await n.narrate(v(2), { background: true })).rejectedReason).toMatch(/once a minute/)
+      await n.narrate(v(3), { background: true })
+      expect(calls).toBe(1)
+      // After the interval the newest version is narrated once, not every version in between.
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(calls).toBe(2)
+      // An explicit (officer) request is never throttled.
+      await n.narrate(v(4))
+      expect(calls).toBe(3)
+    } finally {
+      vi.useRealTimers()
+    }
   })
   it('is disabled without a generator', async () => {
     const n = new Narrator(null, null)

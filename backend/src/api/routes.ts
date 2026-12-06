@@ -67,7 +67,7 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
 
   r.get('/health', (_req, res) => {
-    res.json({ status: 'ok', mode: 'simulation', scenarioSeeded: state.world.packages.size > 0, packages: state.world.packages.size, scans: state.world.scans.length, cases: state.cases.size })
+    res.json({ status: 'ok', mode: 'simulation', scenarioSeeded: state.world.packages.size > 0, packages: state.world.packages.size, scans: state.world.scans.filter((s) => s.tokenValid).length, scansRecorded: state.world.scans.length, cases: state.cases.size })
   })
 
   /* ----------------------------- package identity ---------------------------- */
@@ -131,7 +131,8 @@ export function buildRouter(state: AppState, directory: AgentDirectory, verifier
     const id = PackageIdParam.parse(req.params.id).toUpperCase()
     const { reason } = z.object({ reason: z.string().trim().min(10).max(200) }).parse(req.body)
     try {
-      const p = revokePackage(state.world, id, reason, 'food_safety_officer')
+      // Records the credential that actually revoked it (officer wallet, officer key or administrator key).
+      const p = revokePackage(state.world, id, reason, String(res.locals.actor ?? 'food_safety_officer'))
       res.json({ id: p.id, status: p.status, revokedAt: p.revokedAt, revokedReason: p.revokedReason })
     } catch (e) {
       if (e instanceof RevocationError) throw new HttpError(e.code === 'not_found' ? 404 : 409, e.message, e.code)

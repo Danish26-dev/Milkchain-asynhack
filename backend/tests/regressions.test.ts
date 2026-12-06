@@ -67,6 +67,15 @@ describe('input handling matches the frontend contract', () => {
     expect((await postJson('/scans', { packageId: 'MC-PKG-000010', sessionId: 'a' })).status).toBe(201)
   })
 
+  it('untokened scans are recorded but do not inflate public metrics', async () => {
+    const before = (await (await fetch(`${base}/intelligence/overview`)).json()).metrics.verificationEvents
+    const health = async () => (await fetch(`${base}/health`)).json()
+    const recorded = (await health()).scansRecorded
+    expect((await postJson('/scans', { packageId: 'MC-PKG-000011', sessionId: 'no-token-device' })).status).toBe(201)
+    expect((await health()).scansRecorded).toBe(recorded + 1)
+    expect((await (await fetch(`${base}/intelligence/overview`)).json()).metrics.verificationEvents).toBe(before)
+  })
+
   it('accepts a lowercase package id on complaints, like every other route', async () => {
     const r = await postJson('/complaints', complaint({ packageId: 'mc-pkg-000010' }))
     expect(r.status).toBe(201)

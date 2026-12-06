@@ -37,11 +37,15 @@ export function requireRole(config: Config, auth: SiweAuth | null, ...roles: Api
       const session = auth?.read(header) ?? null
       if (!session) return next(new HttpError(401, 'Session expired or invalid. Sign in again.', 'session_invalid'))
       res.locals.session = session
-      return next(roles.some((r) => session.roles.includes(r)) ? undefined : new HttpError(403, 'Your wallet does not hold a role permitted to perform this action.', 'forbidden'))
+      const granted = roles.find((r) => session.roles.includes(r))
+      // Who acted, for audit records: the role and the signing wallet.
+      res.locals.actor = granted ? `${granted} (${session.address})` : undefined
+      return next(granted ? undefined : new HttpError(403, 'Your wallet does not hold a role permitted to perform this action.', 'forbidden'))
     }
-    // Administrators may do anything a listed role can.
-    const ok = [...new Set<ApiRole>([...roles, 'administrator'])].some((r) => safeEq(header, keys[r]))
-    next(ok ? undefined : new HttpError(403, 'Your role is not permitted to perform this action.', 'forbidden'))
+    // Administrators may do anything a listed role can. Record which key was actually used.
+    const matched = [...new Set<ApiRole>([...roles, 'administrator'])].find((r) => safeEq(header, keys[r]))
+    res.locals.actor = matched ? `${matched} (API key)` : undefined
+    next(matched ? undefined : new HttpError(403, 'Your role is not permitted to perform this action.', 'forbidden'))
   }
 }
 

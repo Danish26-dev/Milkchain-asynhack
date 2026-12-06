@@ -255,7 +255,10 @@ export function presentOverview(state: AppState) {
   const anomalousIds = new Set(cases.flatMap((c) => c.scanEvents.filter((s) => !s.onRecordedRoute).map((s) => s.id)))
   const day = (iso: string) => iso.slice(0, 10)
   const byDay = new Map<string, { scans: number; duplicates: number }>()
-  for (const s of w.scans) {
+  // Public metrics count only token-verified scans: anyone can submit untokened ones, which are
+  // recorded but must not inflate the dashboard (the same rule as duplicate detection).
+  const counted = w.scans.filter((s) => s.tokenValid)
+  for (const s of counted) {
     const d = byDay.get(day(s.at)) ?? { scans: 0, duplicates: 0 }
     d.scans++
     if (anomalousIds.has(s.id)) d.duplicates++
@@ -281,7 +284,7 @@ export function presentOverview(state: AppState) {
   cases.forEach((c) => statuses.set(c.status, (statuses.get(c.status) ?? 0) + 1))
   return {
     metrics: {
-      verificationEvents: w.scans.length,
+      verificationEvents: counted.length,
       registeredIdentities: w.packages.size,
       suspiciousDuplicates: [...assessments.values()].filter((a) => a.assessment === 'suspicious').length,
       complaints: w.complaints.length,

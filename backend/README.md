@@ -110,7 +110,7 @@ Requires Node.js 22+ (tested on 24).
 cd backend
 npm install
 npm start                      # API on http://localhost:8787/api (development defaults, no keys needed)
-npm test                       # 105 tests (unit, API contract, MCP, wallet sign-in, chain self-check, EVM contract tests)
+npm test                       # 120 tests (unit, API contract, MCP, wallet sign-in, chain self-check, EVM contract tests)
 npm run typecheck
 ```
 
@@ -132,3 +132,8 @@ Re-running the on-chain scripts (`npm run blox:demos`, `ens:*`) needs funded Sep
 - State is in memory (deterministic, resettable); the deployed service runs one instance.
 - One governed account (no account fleet). Participant write actions from the UI are not built; the simulation performs them.
 - 5 failed transactions (gas limits set too low) are kept and labelled in `../docs/DEPLOYMENTS.md`.
+- Consumer complaints are anonymous. A complaint about a flagged package is linked to the case and counts towards its risk level, so repeated complaints can raise a lead's priority. They never change the duplicate-scan evidence, and an officer still decides.
+- Anyone holding a pack's printed QR can submit scans for it from many sessions. That is inherent to printed codes; such scans are rate limited and still need the real token.
+- `MilkChainRegistry` treats a zero root as "not set", so a zero value could later be overwritten. Only the Bloxchain-governed account can write, and it never writes zero.
+- ENS discovery scans registry events over RPC in chunks. That suits a fleet of a few names; a large fleet would use an indexer.
+- `lab.milkchain.eth` is identity-only and not wired into the simulation. ENSIP-31 payment preferences are published and served, but no agent charges for work.
