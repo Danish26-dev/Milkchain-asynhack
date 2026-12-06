@@ -22,6 +22,8 @@
     "ens:delegate": "node --env-file=.env --import tsx src/integrations/ens/delegate-demo.ts",
     "blox:account": "node --env-file=.env --import tsx src/integrations/bloxchain/setup-account.ts",
     "blox:policy": "node --env-file=.env --import tsx src/integrations/bloxchain/configure-policy.ts",
+    "blox:demos": "node --env-file=.env --import tsx src/integrations/bloxchain/demos.ts",
+    "blox:record": "node --env-file=.env --import tsx src/integrations/bloxchain/inspect-record.ts",
     "diagnose:tx": "node --env-file=.env --import tsx src/integrations/diagnose-tx.ts"
   },
   "dependencies": {
