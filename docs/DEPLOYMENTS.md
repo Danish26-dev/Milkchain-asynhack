@@ -39,7 +39,22 @@ All supply-chain data is **simulated**. Nothing on-chain contains complaint text
 | **Rejected:** investigator writes `description` (`EACUnauthorizedAccountRoles`) | `0xefd14f500205d87b4b4e8c17679405ce6bfb8e3a766d6f8b4a852517f048a114` |
 | **Rejected:** distributor writes `agent-context` (`EACUnauthorizedAccountRoles`) | `0x8424dd318883183b383db9e3df0416587f6024007768bc5b414cfd7783234443` |
 
-Check: `cd backend && npm run ens:check` resolves every name through the Universal Resolver and compares it with the expected account.
+| ENSIP-26 `agent-endpoint[mcp]` on `milkchain.eth`, `processor`, `distributor`, `retailer`, `investigator` | `0x2f9a9236…` `0xc0b1ae9c…` `0x5b1e08ce…` `0x5e1ad90f…` `0xd72a823a…` |
+
+Check: `cd backend && npm run ens:check` resolves every name through the Universal Resolver and compares it with the expected account. `npm run ens:discover -- investigator.milkchain.eth` discovers the agent from its name and queries it over MCP.
+
+## Google Cloud (project `milkyway-515410`)
+
+| What | Value |
+| --- | --- |
+| Backend (Cloud Run, `asia-south1`) | `https://milkchain-api-742778314054.asia-south1.run.app/api` |
+| MCP endpoint | `https://milkchain-api-742778314054.asia-south1.run.app/api/mcp` |
+| Service account | `milkchain-api@milkyway-515410.iam.gserviceaccount.com` (Vertex AI user + its own secrets only) |
+| Secrets (Secret Manager) | `mc-qr-token-secret`, `mc-admin-api-key`, `mc-officer-api-key`, `mc-processor-api-key` (generated, never printed) |
+| Gemini | `gemini-3.5-flash` on Vertex AI (global), no API key |
+| Scaling | Exactly 1 instance, CPU always allocated (in-memory state) |
+
+Deploy: `powershell -File backend/scripts/deploy-cloudrun.ps1 -CorsOrigins "<origins>" -PublicAppUrl "<frontend>" -SiweDomain "<frontend host>"`. The upload is an allowlist; `.env` is never included.
 
 ## Bloxchain governed operations
 
