@@ -901,6 +901,33 @@
       },
       "at": "2026-12-06T07:06:25.979Z",
       "link": "https://sepolia.etherscan.io/tx/0x14abe71ef46341d5c68ab30046c9a930023af6767375f17acaad4de75b68e789"
+    },
+    {
+      "step": "Spawn agent: register subname lab.milkchain.eth",
+      "kind": "transaction",
+      "hash": "0xb98541235ceb76a85fd94d248518ae06c8866e96d313ae6f63d64c674f69a827",
+      "status": "success",
+      "block": 12281100,
+      "detail": {
+        "name": "lab.milkchain.eth",
+        "owner": "0x659CEDad6daBb6C32210Cda05C747E429EE6b101"
+      },
+      "at": "2026-12-06T08:06:17.438Z",
+      "link": "https://sepolia.etherscan.io/tx/0xb98541235ceb76a85fd94d248518ae06c8866e96d313ae6f63d64c674f69a827"
+    },
+    {
+      "step": "Spawn agent: records for lab.milkchain.eth (addr, ENSIP-26, ENSIP-28 consent, ENSIP-31)",
+      "kind": "transaction",
+      "hash": "0xcfecc8f42e7a839d62b3c19c42aa8effb63113a91dc83a09a958c8bed22a5805",
+      "status": "success",
+      "block": 12281101,
+      "detail": {
+        "name": "lab.milkchain.eth",
+        "account": "0x659CEDad6daBb6C32210Cda05C747E429EE6b101",
+        "consentExpires": "2027-06-04T08:06:18.000Z"
+      },
+      "at": "2026-12-06T08:06:29.548Z",
+      "link": "https://sepolia.etherscan.io/tx/0xcfecc8f42e7a839d62b3c19c42aa8effb63113a91dc83a09a958c8bed22a5805"
     }
   ]
 }

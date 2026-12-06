@@ -24,6 +24,7 @@
     "ens:discover": "node --import tsx src/integrations/ens/discover-agent.ts",
     "ens:accounts": "node --env-file=.env --import tsx src/integrations/ens/publish-agent-records.ts",
     "ens:fleet": "node --import tsx src/integrations/ens/list-fleet.ts",
+    "ens:spawn": "node --env-file=.env --import tsx src/integrations/ens/spawn-agent.ts",
     "blox:account": "node --env-file=.env --import tsx src/integrations/bloxchain/setup-account.ts",
     "blox:policy": "node --env-file=.env --import tsx src/integrations/bloxchain/configure-policy.ts",
     "blox:demos": "node --env-file=.env --import tsx src/integrations/bloxchain/demos.ts",
