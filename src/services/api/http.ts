@@ -80,26 +80,25 @@ export const httpApi: MilkChainApi = {
   getLot: (id) => get(S.ProductionLot, `/lots/${encodeURIComponent(id)}`),
   listShipments: (q) => get(S.Page(S.Shipment), '/shipments', q),
   listLotCartons: (id, q) => get(S.Page(S.LotCarton), `/lots/${encodeURIComponent(id)}/cartons`, q),
-  // Backend contract: POST /scans (docs/API.md). The backend returns the refreshed verification,
-  // whose duplicateAssessment counts devices, so it is mapped onto the frontend's ScanAssessment.
-  recordScan: async (id, scan) => {
-    const body = { packageId: id, sessionId: scan.deviceId, location: { lat: scan.location.lat, lng: scan.location.lng }, source: 'consumer' }
-    const r = await request(S.ScanRecorded, '/scans', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } })
-    const d = r.verification.duplicateAssessment
-    const devices = d?.scanCount ?? 1
-    return S.ScanAssessment.parse({
-      packageId: r.verification.packageId,
-      scanId: r.scanId,
-      kind: devices > 1 ? 'separate_package' : 'first_scan',
-      assessment: d?.assessment ?? 'normal',
-      title: d?.assessment === 'suspicious' ? 'Potential duplicate package identity' : devices > 1 ? 'Verified by more than one device' : 'Verified by one device',
-      explanation: d?.explanation ?? 'No duplicate activity is recorded for this identity.',
-      distinctDevices: devices,
-      scans: [],
-      comparison: null,
-      provenance: r.verification.provenance,
-    })
+  // The Counterfeit Lab is a simulation. Refusing here means it can never post synthetic scans
+  // to the production backend, even if the lab were rendered in live mode by mistake.
+  recordScan: async () => {
+    throw new ApiError('config', 'The counterfeit simulation runs only in demo mode. It never sends scans to the live backend.')
   },
+  // Backend contract: POST /scans (docs/API.md). The QR token is forwarded unchanged; without it the
+  // backend records the scan but reports counted: false with a plain-language reason.
+  submitScan: (id, scan) =>
+    request(S.ScanRecorded, '/scans', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        packageId: id,
+        sessionId: scan.sessionId,
+        ...(scan.token ? { token: scan.token } : {}),
+        ...(scan.location ? { location: { lat: scan.location.lat, lng: scan.location.lng, ...(scan.location.accuracyM != null ? { accuracyM: Math.round(scan.location.accuracyM) } : {}) } } : {}),
+        source: 'consumer',
+      }),
+    }),
 
   getOverview: () => get(S.Overview, '/intelligence/overview'),
   listInvestigations: (q) => get(S.Page(S.InvestigationSummary), '/investigations', q),

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { IconAlert, IconCheck } from '../../components/Icons'
 import { Badge } from '../../components/ui'
+import { isDemo } from '../../config/env'
 import { api } from '../../services/api'
 import type { ScanAssessment } from '../../services/api/schemas'
 import { emitGuide, onGuideCommand } from '../guide/events'
@@ -57,11 +58,14 @@ export function CounterfeitLab({ packageId }: { packageId: string }) {
 
   const flagged = result?.assessment === 'suspicious'
 
+  // Never render against live data: the lab's synthetic scans must not reach production records.
+  if (!isDemo) return null
+
   return (
     <section className="card clab" data-moo-target="counterfeit-lab" aria-labelledby="clab-title">
       <header className="clab__head">
         <div>
-          <p className="clab__kicker">Demo lab · simulated</p>
+          <p className="clab__kicker">Simulated demonstration · synthetic data, nothing is recorded</p>
           <h2 id="clab-title" className="card__title">
             What if this QR were copied?
           </h2>

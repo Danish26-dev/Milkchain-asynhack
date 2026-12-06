@@ -210,6 +210,13 @@ export const Investigation = z.object({
   scanEvents: z.array(ScanEvent),
   complaintIds: z.array(z.string()),
   movements: z.array(z.object({ shipmentId: z.string(), fromId: z.string(), toId: z.string(), at: iso, note: z.string().nullable().optional() })),
+  /** The deterministic evidence engine's own text, kept alongside any AI narration. */
+  analysis: z.object({ summary: z.string(), reasoning: z.array(z.string()), engine: z.string() }).optional(),
+  /** Who wrote `summary` and `reasoning`: Gemini (only if it passed the citation guard) or the deterministic engine. */
+  narrative: z
+    .object({ source: z.enum(['gemini', 'deterministic']), model: z.string().nullable(), generatedAt: iso.nullable().optional(), rejectedReason: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
   provenance: Provenance,
 })
 
@@ -268,6 +275,8 @@ export const GovernanceExecution = z.object({
   actorRole: z.string(),
   actor: z.string(),
   outcome: z.enum(['executed', 'rejected_by_policy', 'reverted', 'pending']),
+  /** True when the outcome was enforced and mined on-chain (so a refusal is an on-chain rejection, not an app-side check). */
+  confirmedOnChain: z.boolean().optional(),
   reason: z.string().nullable(),
   at: iso,
   chainRef: ChainRef.nullable(),
@@ -278,6 +287,8 @@ export const GovernanceState = z.object({
   governedAccount: address.nullable(),
   chainId: z.number().int(),
   roles: z.array(z.object({ role: z.string(), holders: z.array(z.string()) })),
+  /** Where the role holders were read from, e.g. "chain" when read live from the governed account. */
+  rolesSource: z.string().optional(),
   allowedOperations: z.array(z.object({ operation: z.string(), allowedRoles: z.array(z.string()) })),
   proposals: z.array(GovernanceProposal),
   executions: z.array(GovernanceExecution),
@@ -313,8 +324,26 @@ export const ScanInput = z.object({
   at: iso,
 })
 
-/** Backend response to POST /scans (docs/API.md). */
-export const ScanRecorded = z.object({ scanId: z.string(), recordedAt: iso, verification: Verification })
+/**
+ * Backend response to POST /scans (docs/API.md). A scan without the QR's token, or with a wrong
+ * one, is recorded but `counted: false`, with the reason in plain language.
+ */
+export const ScanRecorded = z.object({
+  scanId: z.string(),
+  recordedAt: iso,
+  counted: z.boolean(),
+  notCountedReason: z.string().nullable().optional(),
+  verification: Verification,
+})
+
+/** A consumer's physical verification of a package, sent from the verify page. */
+export const ScanSubmission = z.object({
+  /** Random per-browser value, reused across scans (src/lib/scanSession.ts). */
+  sessionId: z.string().min(8).max(100),
+  /** The QR's ?t= value, forwarded unchanged. Never derived by the frontend. */
+  token: z.string().max(64).nullable(),
+  location: z.object({ lat: z.number(), lng: z.number(), accuracyM: z.number().nullable().optional() }).nullable(),
+})
 
 export const ScanAssessment = z.object({
   packageId: z.string(),
@@ -389,4 +418,6 @@ export type Me = z.infer<typeof Me>
 export type LotCarton = z.infer<typeof LotCarton>
 export type ScanInput = z.infer<typeof ScanInput>
 export type ScanAssessment = z.infer<typeof ScanAssessment>
+export type ScanRecorded = z.infer<typeof ScanRecorded>
+export type ScanSubmission = z.infer<typeof ScanSubmission>
 export type PageOf<T> = { items: T[]; page: number; pageSize: number; total: number }

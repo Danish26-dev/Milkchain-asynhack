@@ -5,7 +5,10 @@ import type { MilkChainApi } from './api/types'
 type Args<K extends keyof MilkChainApi> = MilkChainApi[K] extends (...a: infer A) => unknown ? A : never
 
 /** Query keys are the method name plus its arguments, so caching follows the API surface. */
-type QueryMethod = Exclude<keyof MilkChainApi, 'kind' | 'resetDemo' | 'submitComplaint' | 'recordScan'>
+type QueryMethod = Exclude<keyof MilkChainApi, 'kind' | 'resetDemo' | 'submitComplaint' | 'recordScan' | 'submitScan'>
+
+/** Cache key of useVerification, so a scan response can refresh the page with the backend's latest view. */
+export const verificationKey = (packageId: string, token?: string | null) => ['verifyPackage', packageId, { token }] as const
 
 function useApi<K extends QueryMethod>(method: K, args: Args<K>, opts: { enabled?: boolean; staleTime?: number } = {}) {
   return useQuery({

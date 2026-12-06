@@ -131,3 +131,57 @@
   color: var(--mc-cobalt);
   margin-bottom: var(--sp-3);
 }
+
+/* ---------- your scan / scan pattern ---------- */
+.vr-scan__line {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-3);
+  border-radius: 12px;
+  font-size: 0.92rem;
+  background: rgba(16, 28, 54, 0.04);
+}
+.vr-scan__line svg {
+  flex: none;
+  margin-top: 2px;
+}
+.vr-scan__line--ok {
+  background: rgba(23, 132, 90, 0.1);
+  color: #0f5c3f;
+}
+.vr-scan__line--warn {
+  background: rgba(249, 179, 24, 0.18);
+  color: #5c3f00;
+}
+.vr-scan__line--bad {
+  background: rgba(194, 52, 27, 0.1);
+  color: #8a2211;
+}
+.vr-scan__line--muted {
+  color: rgba(16, 28, 54, 0.75);
+}
+.vr-scan__meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+.vr-scan__loc {
+  margin-top: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  justify-content: space-between;
+}
+.vr-scan__loc p {
+  margin: 0;
+  flex: 1 1 220px;
+}
+.btn--sm {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+}

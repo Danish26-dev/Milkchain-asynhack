@@ -18,13 +18,16 @@ import { useVerification } from '../../services/queries'
 import { STATUS } from './status'
 import { isDemo } from '../../config/env'
 import { CounterfeitLab } from './CounterfeitLab'
+import { ScanRecord } from './ScanRecord'
 import './VerifyPage.css'
 
 export default function VerifyPage() {
   const { packageId: raw = '' } = useParams()
   const packageId = normalisePackageId(raw)
   const [params] = useSearchParams()
-  const q = useVerification(packageId, params.get('t'))
+  // the QR's security token, forwarded unchanged; never derived here
+  const token = params.get('t')
+  const q = useVerification(packageId, token)
   const online = useOnline()
   const [scannedAt] = useState(() => new Date().toISOString())
 
@@ -34,14 +37,20 @@ export default function VerifyPage() {
 
   if (q.isPending) return <VerifySkeleton id={packageId} />
   if (q.isError) return <Failed packageId={packageId} error={q.error} offline={!online} retry={() => q.refetch()} />
-  return <Result v={q.data} scannedAt={scannedAt} />
+  return <Result v={q.data} scannedAt={scannedAt} token={token} />
+}
+
+const PATTERN: Record<'normal' | 'watch' | 'suspicious', { label: string; tone: string }> = {
+  normal: { label: 'Normal scan pattern', tone: 'ok' },
+  watch: { label: 'Unusual scan pattern, watched', tone: 'warn' },
+  suspicious: { label: 'Suspicious scan pattern', tone: 'bad' },
 }
 
 function size(ml: number) {
   return ml >= 1000 ? `${ml / 1000} L` : `${ml} ml`
 }
 
-function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
+function Result({ v, scannedAt, token }: { v: Verification; scannedAt: string; token: string | null }) {
   const s = STATUS[v.status]
   const proof = useProofCheck(v)
   const indicators = useMemo(() => buildIndicators(v, proof), [v, proof])
@@ -64,6 +73,22 @@ function Result({ v, scannedAt }: { v: Verification; scannedAt: string }) {
         ))}
         {v.provenance === 'demo' && <span className="vr-status__demo">Demo data</span>}
       </motion.section>
+
+      <ScanRecord packageId={v.packageId} token={token} />
+
+      {v.duplicateAssessment && (
+        <section className="card vr-pattern" aria-labelledby="vr-pattern-title" data-testid="scan-pattern">
+          <h2 id="vr-pattern-title" className="card__title">
+            Scan pattern for this identity
+          </h2>
+          <p className={`vr-scan__line vr-scan__line--${PATTERN[v.duplicateAssessment.assessment].tone}`}>
+            <b>{PATTERN[v.duplicateAssessment.assessment].label}.</b> {v.duplicateAssessment.explanation}
+          </p>
+          <p className="small muted">
+            {v.duplicateAssessment.scanCount} device{v.duplicateAssessment.scanCount === 1 ? '' : 's'} in {v.duplicateAssessment.distinctLocations} location{v.duplicateAssessment.distinctLocations === 1 ? '' : 's'}. Repeat visits from one phone count once. A pattern is a lead for investigators, not proof of counterfeiting.
+          </p>
+        </section>
+      )}
 
       <p className="vr-disclaimer">
         <strong>A verified identity is not a purity test.</strong> It confirms this package’s recorded origin and journey. Laboratory results recorded for its batch are shown separately below.

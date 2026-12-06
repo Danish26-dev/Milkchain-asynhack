@@ -193,6 +193,21 @@ export const demoApi: MilkChainApi = {
     return delay(assessScans(packageId, next), 500)
   },
 
+  // Demo mode has no server, so a consumer scan is never recorded anywhere. Say so instead of
+  // pretending it counted.
+  async submitScan(packageId) {
+    return delay(
+      {
+        scanId: 'DEMO-NOT-RECORDED',
+        recordedAt: new Date().toISOString(),
+        counted: false,
+        notCountedReason: 'Demo mode: nothing is sent to a server, so this scan is not recorded or counted.',
+        verification: buildVerification(packageId),
+      },
+      300,
+    )
+  },
+
   async resetDemo() {
     simulatedScans.clear()
   },

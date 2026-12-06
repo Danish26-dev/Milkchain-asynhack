@@ -7,6 +7,8 @@ import type {
   LotCarton,
   ScanAssessment,
   ScanInput,
+  ScanRecorded,
+  ScanSubmission,
   InvestigationSummary,
   Me,
   MilkBatch,
@@ -53,8 +55,13 @@ export interface MilkChainApi {
   /** Cartons of a production lot with their package identities. `aroundPackageId` starts the page at that package's carton. */
   listLotCartons(lotId: string, q: PageQuery & { aroundPackageId?: string }): Promise<PageOf<LotCarton>>
 
-  /** Submits a verification event and returns the duplicate-identity assessment for the package. */
+  /**
+   * Counterfeit Lab only: submits a SIMULATED scan and returns the duplicate-identity assessment.
+   * Demo adapter only; the live adapter refuses, so the lab can never write to production records.
+   */
   recordScan(packageId: string, scan: ScanInput): Promise<ScanAssessment>
+  /** Records a consumer's real verification of a package (POST /scans) and reports whether it counted. */
+  submitScan(packageId: string, scan: ScanSubmission): Promise<ScanRecorded>
 
   getOverview(): Promise<Overview>
   listInvestigations(q: PageQuery & { risk?: InvestigationSummary['risk']; status?: InvestigationSummary['status'] }): Promise<PageOf<InvestigationSummary>>
