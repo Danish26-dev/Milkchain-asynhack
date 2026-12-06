@@ -2,7 +2,7 @@ import { addressUrl, appChain, txUrl } from '../../config/chain'
 import { contracts } from '../../config/contracts'
 import { env } from '../../config/env'
 import { GITHUB_URL } from '../../data/site'
-import { AGENT_CONTEXT_KEY, AGENT_MCP_KEY, agentRegistrationKey, parseRegistryId } from '../../lib/ensAgent'
+import { AGENT_CONTEXT_KEY, AGENT_MCP_KEY, AGENT_WEB_KEY, agentRegistrationKey, parseRegistryId } from '../../lib/ensAgent'
 import { shortHex } from '../../lib/format'
 import type { Agent, GovernanceExecution } from '../../services/api/schemas'
 import { useAgents, useGovernance } from '../../services/queries'
@@ -50,6 +50,7 @@ function EnsEvidence() {
   const texts = ens.data?.texts ?? {}
   const context = texts[AGENT_CONTEXT_KEY]
   const mcp = texts[AGENT_MCP_KEY]
+  const web = texts[AGENT_WEB_KEY]
   const linked = !!(regKey && texts[regKey])
   const resolved = st === 'resolved'
 
@@ -86,6 +87,10 @@ function EnsEvidence() {
         <div>
           <dt>agent-endpoint[mcp]</dt>
           <dd className="mono trust-ev__wrap">{mcp ?? <span className="trust-ev__muted">{ens.isPending ? '…' : 'No record'}</span>}</dd>
+        </div>
+        <div>
+          <dt>agent-endpoint[web]</dt>
+          <dd className="mono trust-ev__wrap">{web ? <Ext href={/^https:\/\//.test(web) ? web : null}>{web}</Ext> : <span className="trust-ev__muted">{ens.isPending ? '…' : 'No record'}</span>}</dd>
         </div>
         <div>
           <dt>Registry</dt>
