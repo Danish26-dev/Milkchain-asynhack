@@ -9,7 +9,8 @@ import { sha256Hex } from '../package-identity/tokens.ts'
  * off-chain store; nothing here is ever written to a public blockchain.
  */
 export const NewComplaintInput = z.object({
-  packageId: z.string().regex(/^MC-PKG-\d{6}$/, 'expected a package id like MC-PKG-000123'),
+  // Case-insensitive like every other route; an unknown id is still accepted (a counterfeit may carry an invented one).
+  packageId: z.string().trim().regex(/^MC-PKG-\d{6}$/i, 'expected a package id like MC-PKG-000123').transform((s) => s.toUpperCase()),
   batchId: z.string().nullable().default(null),
   category: z.enum(['suspicious_identity', 'duplicate_qr', 'packaging_tampering', 'suspicious_quality', 'product_mismatch', 'other']),
   retailerName: z.string().trim().min(2).max(120),
