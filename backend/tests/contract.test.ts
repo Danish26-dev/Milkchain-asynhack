@@ -3,6 +3,8 @@ import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { createApp } from '../src/app.ts'
+import { INVESTIGATOR_REGISTRATION_KEY } from '../src/api/agents.ts'
+import { AGENT_ACCOUNTS, CONTRACTS } from '../src/integrations/agent-accounts.ts'
 import { loadConfig } from '../src/config.ts'
 import { deriveToken } from '../src/package-identity/tokens.ts'
 // Danish's schemas, imported read-only. A mismatch here is a contract break that his UI would hit.
@@ -11,11 +13,18 @@ import * as S from '../../src/services/api/schemas.ts'
 const config = loadConfig({ NODE_ENV: 'test' })
 let server: Server
 let base: string
-let state: ReturnType<typeof createApp>['state']
+let state: Awaited<ReturnType<typeof createApp>>['state']
+
+/** Offline stand-in for Sepolia ENS: answers exactly what the live records hold (see `npm run ens:check`). */
+const ensStub = {
+  address: async (name: string) => (AGENT_ACCOUNTS[name] ?? null) as `0x${string}` | null,
+  text: async (name: string, key: string) =>
+    key === 'agent-context' ? `# ${name}\n\nSimulated Milk Chain agent.` : key === INVESTIGATOR_REGISTRATION_KEY && name === 'investigator.milkchain.eth' ? '1' : null,
+}
 const admin = { Authorization: `Bearer ${config.ADMIN_API_KEY}` }
 
 beforeAll(async () => {
-  const created = createApp(config)
+  const created = await createApp(config, { ens: ensStub })
   state = created.state
   await new Promise<void>((res) => {
     server = created.app.listen(0, res)
@@ -178,6 +187,52 @@ describe('authorisation', () => {
     expect(body.issued).toBe(120)
     expect(body.items[0].qrLink).toMatch(/\/verify\/MC-PKG-\d{6}\?t=/)
     expect((await fetch(`${base}/simulation/reset`, { method: 'POST', headers: proc })).status).toBe(403)
+  })
+})
+
+describe('on-chain integration surfaces', () => {
+  it('agents are registered only when ENS returns the expected account and agent-context', async () => {
+    const page = await get(S.Page(S.Agent), '/agents')
+    expect(page.items.every((a) => a.registered && a.status === 'online' && a.provenance === 'onchain')).toBe(true)
+    const inv = page.items.find((a) => a.ensName === 'investigator.milkchain.eth')!
+    expect(inv.registryId).toBe(`eip155:11155111:${CONTRACTS.erc8004IdentityRegistry}#11836`)
+    expect(inv.account).toBe(AGENT_ACCOUNTS['investigator.milkchain.eth'])
+  })
+
+  it('resolve and capabilities return the ENS data and refuse names outside milkchain.eth', async () => {
+    const r = await (await fetch(`${base}/agents/investigator.milkchain.eth/resolve`)).json()
+    expect(r.accountMatches).toBe(true)
+    expect(r.records['agent-context']).toMatch(/investigator/)
+    const c = await (await fetch(`${base}/agents/distributor.milkchain.eth/capabilities`)).json()
+    expect(c.allowedActions).not.toContain('modify_test_evidence')
+    expect((await fetch(`${base}/agents/vitalik.eth/resolve`)).status).toBe(400)
+  })
+
+  it('a registered lot carries its real commitment transaction', async () => {
+    const lot = await get(S.ProductionLot, '/lots/MC-BLR-2026-001')
+    expect(lot.commitment?.txHash).toMatch(/^0x[0-9a-f]{64}$/)
+    expect(lot.commitment?.chainId).toBe(11155111)
+    const v = await get(S.Verification, `/packages/MC-PKG-000100/verification?token=${deriveToken(config.QR_TOKEN_SECRET, 'MC-PKG-000100')}`)
+    expect(v.batchCommitment?.root).toBe(v.proof?.root)
+  })
+
+  it('governance shows the governed account, the refusal and the officer-approved execution', async () => {
+    const g = await get(S.GovernanceState, '/governance')
+    expect(g.governedAccount).toBe(CONTRACTS.governedAccount)
+    expect(g.executions.some((e) => e.outcome === 'rejected_by_policy' && e.actorRole === 'distributor' && e.chainRef)).toBe(true)
+    expect(g.executions.some((e) => e.outcome === 'executed' && e.actorRole === 'food_safety_officer' && e.chainRef)).toBe(true)
+    // ENS record writes are not Bloxchain executions.
+    expect(g.executions.some((e) => /agent-context/.test(e.operation))).toBe(false)
+    expect(g.executions).toHaveLength(6)
+    const p = g.proposals.find((x) => x.caseId === 'MC-CASE-2026-001')!
+    expect(p.status).toBe('executed')
+    expect(p.onchainId).toMatch(/^0x[0-9a-f]{64}$/)
+  })
+
+  it('the case records the officer approval and links the recommendation to the on-chain proposal', async () => {
+    const c = await get(S.Investigation, '/investigations/MC-CASE-2026-001')
+    expect(c.humanReview.status).toBe('approved')
+    expect(c.recommendations.find((r) => r.requiresApproval)?.proposalId).toMatch(/^PROP-ONCHAIN-/)
   })
 })
 
