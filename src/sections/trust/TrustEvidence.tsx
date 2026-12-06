@@ -53,6 +53,8 @@ function EnsEvidence() {
   const web = texts[AGENT_WEB_KEY]
   const linked = !!(regKey && texts[regKey])
   const resolved = st === 'resolved'
+  // an RPC failure means "unknown", never "no record"
+  const missing = ens.isPending ? '…' : ens.isError ? 'Unknown (not resolved)' : 'No record'
 
   return (
     <div className="trust-ev" data-testid="trust-ens-evidence">
@@ -78,26 +80,26 @@ function EnsEvidence() {
         </div>
         <div>
           <dt>Address record</dt>
-          <dd className="mono">{ens.data?.address ? <Ext href={addressUrl(ens.data.address)}>{shortHex(ens.data.address, 6)}</Ext> : <span className="trust-ev__muted">{ens.isPending ? '…' : 'Not set'}</span>}</dd>
+          <dd className="mono">{ens.data?.address ? <Ext href={addressUrl(ens.data.address)}>{shortHex(ens.data.address, 6)}</Ext> : <span className="trust-ev__muted">{ens.isError ? missing : ens.isPending ? '…' : 'Not set'}</span>}</dd>
         </div>
         <div>
           <dt>agent-context</dt>
-          <dd>{context ? firstLine(context) : <span className="trust-ev__muted">{ens.isPending ? '…' : 'No record'}</span>}</dd>
+          <dd>{context ? firstLine(context) : <span className="trust-ev__muted">{missing}</span>}</dd>
         </div>
         <div>
           <dt>agent-endpoint[mcp]</dt>
-          <dd className="mono trust-ev__wrap">{mcp ?? <span className="trust-ev__muted">{ens.isPending ? '…' : 'No record'}</span>}</dd>
+          <dd className="mono trust-ev__wrap">{mcp ?? <span className="trust-ev__muted">{missing}</span>}</dd>
         </div>
         <div>
           <dt>agent-endpoint[web]</dt>
-          <dd className="mono trust-ev__wrap">{web ? <Ext href={/^https:\/\//.test(web) ? web : null}>{web}</Ext> : <span className="trust-ev__muted">{ens.isPending ? '…' : 'No record'}</span>}</dd>
+          <dd className="mono trust-ev__wrap">{web ? <Ext href={/^https:\/\//.test(web) ? web : null}>{web}</Ext> : <span className="trust-ev__muted">{missing}</span>}</dd>
         </div>
         <div>
           <dt>Registry</dt>
           <dd>
             {ref ? (
               <>
-                ERC-8004 agent #{ref.agentId} {linked ? <Status tone="ok">Linked in ENS (ENSIP-25)</Status> : <Status tone="muted">{ens.isPending ? 'Checking link…' : 'No ENS link record'}</Status>}
+                ERC-8004 agent #{ref.agentId} {linked ? <Status tone="ok">Linked in ENS (ENSIP-25)</Status> : <Status tone="muted">{ens.isPending ? 'Checking link…' : ens.isError ? 'Link not checked' : 'No ENS link record'}</Status>}
               </>
             ) : (
               <span className="trust-ev__muted">{agents.isError ? 'Registry reference comes from the agent API, which is unavailable right now' : agents.isPending ? '…' : 'None reported'}</span>

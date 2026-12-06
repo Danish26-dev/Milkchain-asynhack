@@ -104,7 +104,7 @@ function AgentCard({ a, onInspect }: { a: Agent; onInspect: () => void }) {
       <KV
         items={[
           ['Agent role', a.role],
-          ['Agent context', context ? contextSummary(context) : ens.isPending ? <span className="muted">Resolving…</span> : <span className="muted">No agent-context record</span>],
+          ['Agent context', context ? contextSummary(context) : ens.isPending ? <span className="muted">Resolving…</span> : ens.isError ? <span className="muted">Unknown (not resolved)</span> : <span className="muted">No agent-context record</span>],
           [
             'MCP endpoint',
             mcp ? (
@@ -140,7 +140,7 @@ function ResolutionBadge({ state }: { state: ReturnType<typeof ensState> }) {
   const map = {
     resolving: <Badge tone="blue" dot>Resolving…</Badge>,
     resolved: <Badge tone="green" dot>Resolved on {appChain.name}</Badge>,
-    no_address: <Badge tone="yellow" dot>Registered · no address</Badge>,
+    no_address: <Badge tone="yellow" dot>No address record</Badge>,
     not_registered: <Badge tone="neutral" dot>Not registered on {appChain.name}</Badge>,
     error: <Badge tone="red" dot>Resolution failed</Badge>,
     mismatch: <Badge tone="red" dot>Account mismatch</Badge>,
@@ -155,7 +155,12 @@ function AgentDrawer({ agent: a, onClose }: { agent: Agent | null; onClose: () =
   const context = ens.data?.texts[AGENT_CONTEXT_KEY]
   const recordRows: [string, React.ReactNode][] = [AGENT_CONTEXT_KEY, AGENT_MCP_KEY, AGENT_WEB_KEY, ...(regKey ? [regKey] : [])].map((k) => [
     k,
-    ens.data?.texts[k] ? <span className="hash">{k === AGENT_CONTEXT_KEY ? `${ens.data.texts[k].length} characters (shown below)` : ens.data.texts[k]}</span> : <span className="muted">Not set</span>,
+    ens.data?.texts[k] ? (
+      <span className="hash">{k === AGENT_CONTEXT_KEY ? `${ens.data.texts[k].length} characters (shown below)` : ens.data.texts[k]}</span>
+    ) : (
+      // when resolution failed we do not know whether the record exists
+      <span className="muted">{ens.isError ? 'Unknown (not resolved)' : ens.isPending ? 'Resolving…' : 'Not set'}</span>
+    ),
   ])
   return (
     <Drawer open={!!a} onClose={onClose} title={a?.ensName ?? ''}>
@@ -171,6 +176,14 @@ function AgentDrawer({ agent: a, onClose }: { agent: Agent | null; onClose: () =
             </Notice>
           )}
           {st === 'mismatch' && <Notice tone="danger">ENS resolves to {ens.data?.address}, but the backend lists {a.account}. Treat this identity as unverified until they agree.</Notice>}
+          {st === 'error' && (
+            <Notice>
+              {a.ensName} could not be resolved because the {appChain.name} RPC did not respond. This says nothing about whether the name exists.{' '}
+              <button type="button" className="linklike" onClick={() => ens.refetch()} disabled={ens.isFetching}>
+                {ens.isFetching ? 'Retrying…' : 'Try again'}
+              </button>
+            </Notice>
+          )}
 
           <h3 className="card__title">On-chain ENS records</h3>
           <KV

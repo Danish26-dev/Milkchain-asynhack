@@ -11,7 +11,8 @@ export const queryClient = new QueryClient({
       // calls should fail fast into the explicit offline UI instead of pausing in a loading state.
       networkMode: 'always',
       // retry transient failures only; a 404 or a contract mismatch will not fix itself
-      retry: (count, err) => count < 2 && err instanceof ApiError && ['network', 'timeout'].includes(err.kind),
+      // (5xx too: the backend answers 502 ens_unavailable when Sepolia is briefly unreachable)
+      retry: (count, err) => count < 2 && err instanceof ApiError && (['network', 'timeout'].includes(err.kind) || (err.status ?? 0) >= 500),
     },
   },
 })

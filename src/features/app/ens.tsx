@@ -33,15 +33,14 @@ export function useEnsRecords(name: string | null | undefined, extraKeys: readon
     queryKey: ['ens', appChain.id, name, keys.join('|')],
     enabled: !!name,
     staleTime: 10 * 60_000,
-    retry: 1,
+    retry: 2,
+    // Missing names and records come back as null; only RPC or transport failures throw. Letting
+    // them throw keeps an outage from ever being shown as "not found".
     queryFn: async (): Promise<EnsRecords> => {
       const n = normalize(name!)
-      const resolver = await publicClient.getEnsResolver({ name: n, ...ur }).catch(() => null)
+      const resolver = await publicClient.getEnsResolver({ name: n, ...ur })
       if (!resolver || /^0x0{40}$/i.test(resolver)) return { name: n, address: null, resolver: null, texts: {} }
-      const [address, ...texts] = await Promise.all([
-        publicClient.getEnsAddress({ name: n, ...ur }).catch(() => null),
-        ...keys.map((key) => publicClient.getEnsText({ name: n, key, ...ur }).catch(() => null)),
-      ])
+      const [address, ...texts] = await Promise.all([publicClient.getEnsAddress({ name: n, ...ur }), ...keys.map((key) => publicClient.getEnsText({ name: n, key, ...ur }))])
       return {
         name: n,
         address: address ?? null,
@@ -66,7 +65,8 @@ export function ensState(q: ReturnType<typeof useEnsRecords>, expected?: string 
 const LABEL: Record<EnsState, { tone: 'green' | 'neutral' | 'yellow' | 'red' | 'blue'; text: string }> = {
   resolving: { tone: 'blue', text: 'Resolving…' },
   resolved: { tone: 'green', text: `Resolved on ${appChain.name}` },
-  no_address: { tone: 'yellow', text: 'Registered, no address set' },
+  // a wildcard resolver answers for unregistered subnames too, so a missing address is not "registered"
+  no_address: { tone: 'yellow', text: 'No address record' },
   not_registered: { tone: 'neutral', text: `Not found on ${appChain.name}` },
   error: { tone: 'red', text: 'Resolution failed' },
   mismatch: { tone: 'red', text: 'Address differs from backend' },

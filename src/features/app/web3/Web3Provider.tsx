@@ -2,8 +2,8 @@ import '@rainbow-me/rainbowkit/styles.css'
 import { connectorsForWallets, lightTheme, RainbowKitProvider } from '@rainbow-me/rainbowkit'
 import { coinbaseWallet, injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet } from '@rainbow-me/rainbowkit/wallets'
 import type { ReactNode } from 'react'
-import { createConfig, http, WagmiProvider } from 'wagmi'
-import { appChain } from '../../../config/chain'
+import { createConfig, WagmiProvider } from 'wagmi'
+import { appChain, appTransport } from '../../../config/chain'
 import { env } from '../../../config/env'
 
 /**
@@ -26,7 +26,8 @@ const connectors = connectorsForWallets(
 export const wagmiConfig = createConfig({
   chains: [appChain],
   connectors,
-  transports: { [appChain.id]: http(env.rpcUrl) },
+  // same fallback across public RPCs as the read client (config/chain.ts)
+  transports: { [appChain.id]: appTransport() },
   ssr: false,
 })
 

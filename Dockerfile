@@ -22,7 +22,9 @@ ARG VITE_ENS_UNIVERSAL_RESOLVER=0x24e1d8e068620b647ca097f961a61055f4f42d72
 ARG VITE_BATCH_REGISTRY_ADDRESS=0x9bfba648cda3f51d48070b81e34b8976a7d7ef31
 ARG VITE_GOVERNED_ACCOUNT_ADDRESS=0x281F96AF02a2dA86B2505D53441694bf3DEDe306
 ARG VITE_WALLETCONNECT_PROJECT_ID=
-ARG VITE_RPC_URL=
+# public Sepolia RPC that served every ENS, receipt and bytecode call in testing; the app also
+# falls back to Tenderly and viem's default (src/config/chain.ts)
+ARG VITE_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
 
 ENV VITE_APP_MODE=$VITE_APP_MODE \
     VITE_API_BASE_URL=$VITE_API_BASE_URL \
