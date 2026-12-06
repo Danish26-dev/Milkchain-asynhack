@@ -4,6 +4,8 @@ Feedback from building the Milk Chain backend integrations on Ethereum Sepolia (
 
 ## Bloxchain (ParticleCS)
 
+The Bloxchain Builder Feedback form (https://forms.gle/DKkTisEkeEeh7nay7) was submitted on 5 December 2026. This section is the full version of that feedback.
+
 **What worked well**
 
 - The separation of Owner, Broadcaster and Recovery maps cleanly onto a real governance story: a human officer authorises, a service submits, and neither can act alone.
