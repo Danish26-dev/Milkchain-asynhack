@@ -16,7 +16,7 @@ import type { QualityTest, Verification } from '../../services/api/schemas'
 import { scans } from '../../services/db'
 import { useVerification } from '../../services/queries'
 import { STATUS } from './status'
-import { isDemo } from '../../config/env'
+import { env, isDemo } from '../../config/env'
 import { CounterfeitLab } from './CounterfeitLab'
 import { ScanRecord } from './ScanRecord'
 import './VerifyPage.css'
@@ -32,7 +32,7 @@ export default function VerifyPage() {
   const [scannedAt] = useState(() => new Date().toISOString())
 
   useEffect(() => {
-    if (q.data) scans.put({ packageId: q.data.packageId, status: q.data.status, productName: q.data.product ? `${q.data.product.name} — ${q.data.product.sizeMl >= 1000 ? `${q.data.product.sizeMl / 1000} L` : `${q.data.product.sizeMl} ml`}` : null, lotId: q.data.lotId, at: new Date().toISOString() })
+    if (q.data) scans.put({ packageId: q.data.packageId, status: q.data.status, productName: q.data.product ? `${q.data.product.name} — ${q.data.product.sizeMl >= 1000 ? `${q.data.product.sizeMl / 1000} L` : `${q.data.product.sizeMl} ml`}` : null, lotId: q.data.lotId, at: new Date().toISOString(), mode: env.mode })
   }, [q.data])
 
   if (q.isPending) return <VerifySkeleton id={packageId} />

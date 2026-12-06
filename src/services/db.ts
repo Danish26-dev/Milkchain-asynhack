@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { env, type AppMode } from '../config/env'
 import type { Complaint, ComplaintCategory, VerificationStatus } from './api/schemas'
 
 /**
@@ -7,7 +8,12 @@ import type { Complaint, ComplaintCategory, VerificationStatus } from './api/sch
  * their history lives only in this browser.
  */
 
-export type ScanRecord = { packageId: string; status: VerificationStatus; productName: string | null; lotId: string | null; at: string }
+/**
+ * One package this device verified. `mode` records which data source answered, so the history only
+ * lists packages that exist in the current one (a demo ID asked of the live backend is "unknown").
+ * Records saved before the field existed have no mode and are treated as demo.
+ */
+export type ScanRecord = { packageId: string; status: VerificationStatus; productName: string | null; lotId: string | null; at: string; mode?: AppMode }
 
 export type DraftState = 'draft' | 'queued' | 'submitting' | 'submitted' | 'failed'
 
@@ -67,9 +73,13 @@ export const scans = {
   async put(r: ScanRecord) {
     await (await db()).put('scans', r)
   },
+  /** Recent verifications from the data source this page is using (demo or live). */
   async recent(limit = 50) {
     const all = await (await db()).getAllFromIndex('scans', 'at')
-    return all.reverse().slice(0, limit)
+    return all
+      .reverse()
+      .filter((s) => (s.mode ?? 'demo') === env.mode)
+      .slice(0, limit)
   },
   async clear() {
     await (await db()).clear('scans')

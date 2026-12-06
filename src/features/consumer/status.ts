@@ -1,3 +1,4 @@
+import { isDemo } from '../../config/env'
 import type { VerificationStatus } from '../../services/api/schemas'
 
 export type StatusLevel = 'green' | 'yellow' | 'red'
@@ -19,3 +20,17 @@ export const DEMO_SAMPLES = [
   { id: 'MC-PKG-013377', label: 'Revoked identity' },
   { id: 'MC-PKG-999999', label: 'Unknown code' },
 ]
+
+/**
+ * Live-mode sample IDs from the backend's deterministic Bengaluru simulation (docs/API.md
+ * "Simulation"). Demo IDs such as MC-PKG-008912 do not exist there.
+ */
+export const LIVE_SAMPLES = [
+  { id: 'MC-PKG-000002', label: 'Genuine pack, lot on-chain' },
+  { id: 'MC-PKG-000003', label: 'Copied identity' },
+  { id: 'MC-PKG-000250', label: 'Genuine pack, lot not yet on-chain' },
+  { id: 'MC-PKG-999999', label: 'Unknown code' },
+]
+
+/** The sample identities that exist in the data source this build is using. */
+export const SAMPLES = isDemo ? DEMO_SAMPLES : LIVE_SAMPLES

@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { IconAlert, IconCamera, IconKeyboard, IconSwitch, IconTorch } from '../../components/Icons'
 import { isDemo } from '../../config/env'
 import { parseQrPayload } from '../../lib/qrPayload'
-import { DEMO_SAMPLES } from './status'
+import { SAMPLES } from './status'
 import './ScanPage.css'
 
 type CamState = 'starting' | 'scanning' | 'denied' | 'no_camera' | 'insecure' | 'error' | 'stopped'
@@ -12,7 +12,7 @@ type CamState = 'starting' | 'scanning' | 'denied' | 'no_camera' | 'insecure' | 
 const REASON: Record<string, string> = {
   empty: 'Enter a package ID.',
   not_milkchain: 'This is not a Milk Chain code. Look for the Milk Chain QR on the pack.',
-  bad_format: 'That does not look like a Milk Chain package ID. IDs look like MC-PKG-008912.',
+  bad_format: `That does not look like a Milk Chain package ID. IDs look like ${SAMPLES[0].id}.`,
 }
 
 export default function ScanPage() {
@@ -219,7 +219,7 @@ export default function ScanPage() {
               setManual(e.target.value)
               setManualErr(null)
             }}
-            placeholder="MC-PKG-008912"
+            placeholder={SAMPLES[0].id}
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
@@ -239,15 +239,15 @@ export default function ScanPage() {
             {manualErr}
           </p>
         )}
-        {isDemo && (
+        {(
           <p className="field__hint" style={{ marginTop: 'var(--sp-3)' }}>
-            Demo IDs:{' '}
-            {DEMO_SAMPLES.map((s, i) => (
+            {isDemo ? 'Demo IDs:' : 'Live simulation IDs:'}{' '}
+            {SAMPLES.map((s, i) => (
               <span key={s.id}>
                 <button type="button" className="cx-link-btn mono" style={{ padding: 0 }} onClick={() => setManual(s.id)}>
                   {s.id}
                 </button>
-                {i < DEMO_SAMPLES.length - 1 ? ', ' : ''}
+                {i < SAMPLES.length - 1 ? ', ' : ''}
               </span>
             ))}
           </p>

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { IconBox, IconCheck } from '../../components/Icons'
 import { ProvenanceTag, TransactionLink } from '../../components/proof/Proof'
 import { Badge, Card, Chips, ErrorState, KV, LoadingBlock, Notice, PageHeader } from '../../components/ui'
+import { isDemo } from '../../config/env'
 import { fmtDateTime, fmtNum } from '../../lib/format'
 import type { LotCarton } from '../../services/api/schemas'
 import { useBatches, useLot, useLotCartons, useQualityTests } from '../../services/queries'
@@ -25,9 +26,10 @@ function LotView({ id }: { id: string }) {
   const idx = useParticipantIndex()
   const inputs = useBatches({ pageSize: 100 })
   const tests = useQualityTests({ pageSize: 100 })
-  const [focus] = useState(() => tour.get().packageId || DEFAULT_PACKAGE)
-  const [page, setPage] = useState<'focus' | number>('focus')
-  const cartons = useLotCartons(id, page === 'focus' ? { pageSize: 3, aroundPackageId: focus } : { pageSize: 3, page })
+  // the tour's package is a demo identity; live lots start at their first carton instead
+  const [focus] = useState<string | null>(() => (isDemo ? tour.get().packageId || DEFAULT_PACKAGE : null))
+  const [page, setPage] = useState<'focus' | number>(() => (focus ? 'focus' : 1))
+  const cartons = useLotCartons(id, page === 'focus' && focus ? { pageSize: 3, aroundPackageId: focus } : { pageSize: 3, page: page === 'focus' ? 1 : page })
   const [selected, setSelected] = useState<string | null>(null)
 
   if (lot.isPending)
@@ -116,10 +118,7 @@ function LotView({ id }: { id: string }) {
             label="Cartons"
             value={page === 'focus' ? 'focus' : String(page)}
             onChange={(v) => setPage(v === 'focus' ? 'focus' : Number(v))}
-            options={[
-              { value: 'focus', label: 'Carton with our package' },
-              { value: '1', label: 'First cartons' },
-            ]}
+            options={[...(focus ? [{ value: 'focus', label: 'Carton with our package' }] : []), { value: '1', label: 'First cartons' }]}
           />
         }
         className="batch-cartons"

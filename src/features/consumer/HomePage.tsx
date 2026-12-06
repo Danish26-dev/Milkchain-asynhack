@@ -8,7 +8,7 @@ import { relativeTime } from '../../lib/format'
 import { ease } from '../../lib/motion'
 import { useInstallPrompt } from '../../lib/pwa'
 import { drafts, myComplaints, scans } from '../../services/db'
-import { DEMO_SAMPLES, LEVEL_TONE, STATUS } from './status'
+import { LEVEL_TONE, SAMPLES, STATUS } from './status'
 import './HomePage.css'
 
 function greeting() {
@@ -39,13 +39,14 @@ export default function HomePage() {
         </Link>
       </motion.section>
 
-      {isDemo && (
+      {(
         <section aria-labelledby="try-title">
           <h2 id="try-title" className="cx-section-title">
-            Try a demo package
+            {isDemo ? 'Try a demo package' : 'Try a package from the live simulation'}
           </h2>
+          {!isDemo && <p className="small muted">Opening a sample here checks its identity. Only scanning a real pack’s QR records a counted scan.</p>}
           <ul className="home-samples">
-            {DEMO_SAMPLES.map((s) => (
+            {SAMPLES.map((s) => (
               <li key={s.id}>
                 <Link to={`/verify/${s.id}`} className="home-sample">
                   <span className="mono">{s.id}</span>
