@@ -15,7 +15,8 @@ import pkg from './package.json' with { type: 'json' }
 const offlineChunks = new Set<string>()
 const OFFLINE_ROOTS = /src[\\/](features[\\/]consumer|services[\\/]api[\\/]demo|App\.tsx)/
 // 3D chunks and the judge guide: fetched only when actually used, never by the consumer service worker
-const NEVER_PRECACHE = /(three|HeroScene|MooScene|GuideOverlay|JudgeDemoPage|moo)-/i
+// and the landing page's live partner evidence, which consumers never need offline
+const NEVER_PRECACHE = /(three|HeroScene|MooScene|GuideOverlay|JudgeDemoPage|moo|TrustEvidence)-/i
 
 function offlineChunkGraph(): Plugin {
   return {

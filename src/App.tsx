@@ -8,7 +8,7 @@ import { Journey } from './sections/Journey'
 import { Network } from './sections/network/Network'
 import { Problem } from './sections/Problem'
 import { Solution } from './sections/Solution'
-import { Technology } from './sections/Technology'
+import { TrustInfrastructure } from './sections/trust/TrustInfrastructure'
 
 export default function App() {
   return (
@@ -25,8 +25,8 @@ export default function App() {
         <ProductDemo />
         <CloneDetection />
         <Agent />
+        <TrustInfrastructure />
         <Network />
-        <Technology />
         <FinalCta />
       </main>
       <Footer />
